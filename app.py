@@ -495,11 +495,11 @@ with tab2:
         # Brand scorecard
         st.markdown('<h2 class="section-title">Brand Scorecard</h2>', unsafe_allow_html=True)
         rank = mb.sort_values("sales", ascending=False).copy()
+        rank["Sales"] = rank["sales"].map(lambda v: f"${v:,.0f}")
         rank["YoY Sales"] = rank["yoy"].map(lambda v: f"{v:+.1f}%")
         rank["ATV"] = rank["aov"].map(lambda v: f"${v:,.0f}")
-        rank["Sales"] = rank["sales"].map(lambda v: f"${v:,.0f}")
         rank["UPT"] = rank["upt"].map(lambda v: f"{v:.2f}")
-        disp = rank[["brand", "quadrant", "Sales", "YoY Sales", "ATV", "Units", "Transactions", "UPT"]].copy()
+        disp = rank[["brand", "quadrant", "Sales", "YoY Sales", "ATV", "units", "transactions", "UPT"]].copy()
         disp.columns = ["Brand", "Quadrant", "Sales", "YoY Sales", "ATV", "Units", "Txns", "UPT"]
         st.dataframe(disp, use_container_width=True, hide_index=True, height=400)
 
