@@ -5,6 +5,9 @@ Traffic, Conversion, UPT, AOV — sliced by merchandising group, brand, category
 gender, store, and top 30 SKUs, with Month-to-Date (MTD) and Year-over-Year (YoY)
 comparison.
 
+## Live Demo
+https://daily-kpi-report.streamlit.app/
+
 ## What it does
 1. Generates deterministic synthetic POS data across the last 730 days, so MTD,
    QTD, YTD, Last 7 / 30 days, and YoY all have data to compare.
