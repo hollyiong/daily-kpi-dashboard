@@ -85,8 +85,6 @@ h1, h2, h3, h4 { font-family: 'Cormorant Garamond', serif !important; font-weigh
     font-family: 'Inter', sans-serif !important; font-size: 0.72rem !important;
     font-weight: 500 !important; font-variant-numeric: tabular-nums;
 }
-[data-testid="stMetricDelta"] [data-testid="stMetricDeltaIcon-Up"] + div,
-[data-testid="stMetricDelta"] [data-testid="stMetricDeltaIcon-Down"] + div { color: inherit !important; }
 
 /* ---------- Tabs ---------- */
 .stTabs [data-baseweb="tab-list"] { gap: 0; border-bottom: 1px solid #E5DFD5; background: transparent; }
@@ -101,7 +99,7 @@ h1, h2, h3, h4 { font-family: 'Cormorant Garamond', serif !important; font-weigh
 .stTabs [aria-selected="true"] { color: #1A1918 !important; border-bottom: 2px solid #B89758 !important; }
 .stTabs [aria-selected="true"] * { color: #1A1918 !important; }
 
-/* ---------- Dataframes (glide-data-grid cells) ---------- */
+/* ---------- Dataframes ---------- */
 [data-testid="stDataFrame"], [data-testid="stDataFrame"] * { color: #1A1918 !important; }
 [data-testid="stDataFrame"] { border: 1px solid #E5DFD5 !important; font-variant-numeric: tabular-nums; }
 [data-testid="stDataFrame"] canvas { color: #1A1918 !important; }
@@ -112,21 +110,18 @@ h1, h2, h3, h4 { font-family: 'Cormorant Garamond', serif !important; font-weigh
 [data-baseweb="select"] svg { fill: #6E6A63 !important; }
 [data-baseweb="tag"] { background: #F3EFEA !important; color: #1A1918 !important; }
 [data-baseweb="tag"] * { color: #1A1918 !important; }
-[data-baseweb="popover"] { background: #FFFFFF !important; }
-[data-baseweb="popover"] * { color: #1A1918 !important; }
-[data-baseweb="menu"] { background: #FFFFFF !important; }
-[data-baseweb="menu"] li { color: #1A1918 !important; background: #FFFFFF !important; }
+[data-baseweb="popover"], [data-baseweb="popover"] * { background: #FFFFFF !important; color: #1A1918 !important; }
+[data-baseweb="menu"], [data-baseweb="menu"] * { background: #FFFFFF !important; color: #1A1918 !important; }
 [data-baseweb="menu"] li:hover, [role="option"]:hover { background: #F3EFEA !important; }
 [role="option"][aria-selected="true"] { background: #F3EFEA !important; color: #1A1918 !important; }
-[data-baseweb="input"] { background: #FFFFFF !important; }
-[data-baseweb="input"] * { color: #1A1918 !important; }
+[data-baseweb="input"], [data-baseweb="input"] * { background: #FFFFFF !important; color: #1A1918 !important; }
 [data-baseweb="input"] input { color: #1A1918 !important; }
 
 /* ---------- Date input ---------- */
 [data-testid="stDateInput"] [data-baseweb="input"] input { color: #1A1918 !important; }
 [data-testid="stDateInput"] svg { fill: #6E6A63 !important; }
 
-/* ---------- Form labels ---------- */
+/* ---------- Labels ---------- */
 div[data-testid="stSelectbox"] > label, div[data-testid="stMultiSelect"] > label,
 div[data-testid="stDateInput"] > label, div[data-testid="stRadio"] > label {
     font-size: 0.7rem !important; letter-spacing: 0.12em !important;
@@ -144,50 +139,42 @@ div[data-testid="stDateInput"] > label, div[data-testid="stRadio"] > label {
 
 /* ---------- Divider / alerts ---------- */
 hr { border: none; border-top: 1px solid #E5DFD5 !important; margin: 1.8rem 0 !important; }
-[data-testid="stAlert"] { background: #FBF8F2 !important; color: #1A1918 !important; border: 1px solid #E5DFD5 !important; }
-[data-testid="stAlert"] * { color: #1A1918 !important; }
+[data-testid="stAlert"], [data-testid="stAlert"] * { background: #FBF8F2 !important; color: #1A1918 !important; }
+[data-testid="stAlert"] { border: 1px solid #E5DFD5 !important; }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
 
-# ---------- Plotly theme helper ----------
+
+# ---------- Plotly theme ----------
 def theme(fig, height=400):
     fig.update_layout(
         plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF",
         font=dict(family="Inter, sans-serif", color="#1A1918", size=11),
         title_font=dict(family="Cormorant Garamond, serif", color="#1A1918", size=14),
         margin=dict(l=20, r=20, t=30, b=20), height=height,
-        hoverlabel=dict(
-            bgcolor="#FFFFFF", bordercolor="#B89758",
-            font=dict(family="Inter, sans-serif", size=11, color="#1A1918"),
-        ),
-        legend=dict(
-            font=dict(family="Inter, sans-serif", size=10, color="#1A1918"),
-            bgcolor="rgba(255,255,255,0.9)", bordercolor="#E5DFD5", borderwidth=1,
-            title=dict(font=dict(color="#1A1918")),
-        ),
+        hoverlabel=dict(bgcolor="#FFFFFF", bordercolor="#B89758",
+                        font=dict(family="Inter, sans-serif", size=11, color="#1A1918")),
+        legend=dict(font=dict(family="Inter, sans-serif", size=10, color="#1A1918"),
+                    bgcolor="rgba(255,255,255,0.9)", bordercolor="#E5DFD5", borderwidth=1,
+                    title=dict(font=dict(color="#1A1918"))),
     )
-    fig.update_xaxes(
-        showgrid=True, gridcolor="#E5DFD5", gridwidth=0.5, zeroline=False,
-        tickfont=dict(size=10, color="#1A1918"),
-        title_font=dict(family="Inter, sans-serif", color="#1A1918", size=11),
-        linecolor="#E5DFD5", showline=True,
-    )
-    fig.update_yaxes(
-        showgrid=True, gridcolor="#E5DFD5", gridwidth=0.5, zeroline=False,
-        tickfont=dict(size=10, color="#1A1918"),
-        title_font=dict(family="Inter, sans-serif", color="#1A1918", size=11),
-        linecolor="#E5DFD5", showline=True,
-    )
-    # subplot titles
+    fig.update_xaxes(showgrid=True, gridcolor="#E5DFD5", gridwidth=0.5, zeroline=False,
+                     tickfont=dict(size=10, color="#1A1918"),
+                     title_font=dict(family="Inter, sans-serif", color="#1A1918", size=11),
+                     linecolor="#E5DFD5", showline=True)
+    fig.update_yaxes(showgrid=True, gridcolor="#E5DFD5", gridwidth=0.5, zeroline=False,
+                     tickfont=dict(size=10, color="#1A1918"),
+                     title_font=dict(family="Inter, sans-serif", color="#1A1918", size=11),
+                     linecolor="#E5DFD5", showline=True)
     for ann in fig.layout.annotations:
         ann.font = dict(family="Inter, sans-serif", color="#1A1918", size=11)
-    # colorbars
     for trace in fig.data:
         if hasattr(trace, "colorbar") and trace.colorbar:
             trace.colorbar.tickfont = dict(color="#1A1918", size=10, family="Inter, sans-serif")
             trace.colorbar.title = dict(font=dict(color="#1A1918", size=11, family="Inter, sans-serif"))
     return fig
+
 
 # ---------- Load data ----------
 @st.cache_data(show_spinner=False)
@@ -211,7 +198,6 @@ with st.sidebar:
     max_date = tx["date"].max().date()
     min_date = tx["date"].min().date()
     report_date = st.date_input("Report date", value=max_date, min_value=min_date, max_value=max_date)
-
     period_kind = st.selectbox("Period", ["MTD", "QTD", "YTD", "Last 7 days", "Last 30 days"])
     p_start, p_end = period_bounds(period_kind, report_date)
     py_start, py_end = yoy_same_period(p_start, p_end)
@@ -253,12 +239,12 @@ if len(cur_tx) == 0:
     st.info("No current-period data for the selected filters. Adjust your filters or period.")
     st.stop()
 
-# ---------- PART B — Automated Executive Data Storytelling ----------
+
+# ---------- PART B — Automated Executive Summary ----------
 def build_exec_summary(cur_tx, pri_tx, cur, pri, period_label, days):
     sales_pct = ((cur["sales"] - pri["sales"]) / pri["sales"] * 100) if pri["sales"] else 0
     direction = "up" if sales_pct >= 0 else "down"
 
-    # Top / lagging group by $ contribution
     cur_g = aggregate(cur_tx, "merch_group")[["merch_group", "sales"]]
     pri_g = aggregate(pri_tx, "merch_group")[["merch_group", "sales"]].rename(columns={"sales": "prior_sales"})
     mg = cur_g.merge(pri_g, on="merch_group", how="left").fillna(0)
@@ -268,7 +254,6 @@ def build_exec_summary(cur_tx, pri_tx, cur, pri, period_label, days):
     top_g = mg.sort_values("growth", ascending=False).iloc[0]
     lag_g = mg.sort_values("growth", ascending=True).iloc[0]
 
-    # Lever diagnosis (log-ratio attribution)
     def lr(a, b): return math.log(a / b) if a > 0 and b > 0 else 0.0
     l_conv = lr(cur["conversion"], pri["conversion"])
     l_atv = lr(cur["aov"], pri["aov"])
@@ -280,13 +265,11 @@ def build_exec_summary(cur_tx, pri_tx, cur, pri, period_label, days):
     atv_pct = (cur["aov"] / pri["aov"] - 1) * 100 if pri["aov"] else 0
     traf_pct = (cur["visits"] / pri["visits"] - 1) * 100 if pri["visits"] else 0
 
-    # Hero SKU
     sku_top = top_skus(cur_tx, n=1)
     hero = sku_top.iloc[0] if len(sku_top) else None
     hero_upd = (hero["units"] / days) if hero is not None and days else 0
     hero_share = (hero["sales"] / cur["sales"] * 100) if hero is not None and cur["sales"] else 0
 
-    # Lagging segment
     def lag_by(df_cur, df_pri, dim):
         c = aggregate(df_cur, dim)[[dim, "sales"]]
         p = aggregate(df_pri, dim)[[dim, "sales"]].rename(columns={"sales": "prior_sales"})
@@ -304,7 +287,6 @@ def build_exec_summary(cur_tx, pri_tx, cur, pri, period_label, days):
     elif lag_cat is not None and lag_cat["yoy"] < 0:
         lag_seg = f"<strong>{lag_cat['category']}</strong> down <strong>{lag_cat['yoy']:.1f}%</strong> YoY"
 
-    # Headline (1 italic sentence)
     lever_phrase = {
         "conversion": f"conversion ({cur['conversion']*100:.1f}%) is doing the work",
         "atv":        f"basket size (ATV ${cur['aov']:,.0f}) is doing the work",
@@ -313,7 +295,6 @@ def build_exec_summary(cur_tx, pri_tx, cur, pri, period_label, days):
     top_phrase = f"{top_g['merch_group']} led growth" if top_g["growth"] > 0 else "the portfolio held flat"
     headline = f"{top_phrase}, but {lever_phrase}."
 
-    # Body (3–4 sentences)
     body = []
     body.append(f"{period_label} sales reached <strong>${cur['sales']:,.0f}</strong>, "
                 f"{direction} <strong>{abs(sales_pct):.1f}%</strong> vs. prior year.")
@@ -337,6 +318,7 @@ def build_exec_summary(cur_tx, pri_tx, cur, pri, period_label, days):
         body.append(f"<strong>Watch today:</strong> {lag_seg} — a floor coaching opportunity.")
     return headline, " ".join(body)
 
+
 headline, body = build_exec_summary(cur_tx, pri_tx, cur, pri, period_kind, days_in_period)
 
 st.markdown(f"""
@@ -346,6 +328,7 @@ st.markdown(f"""
   <p class="body">{body}</p>
 </div>
 """, unsafe_allow_html=True)
+
 
 # ---------- PART C — 360° Analytics Tabs ----------
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
@@ -425,12 +408,12 @@ with tab1:
             textfont=dict(family="Inter", size=11, color="#1A1918"),
             hovertemplate="<b>%{label}</b><br>Sales: $%{value:,.0f}<br>Share: %{percent}<extra></extra>",
         )])
-        donut.update_layout(showlegend=True, margin=dict(l=20, r=20, t=20, b=20), height=340)
-        donut.update_layout(legend=dict(font=dict(color="#1A1918", size=11)))
+        donut.update_layout(showlegend=True, margin=dict(l=20, r=20, t=20, b=20), height=340,
+                            legend=dict(font=dict(color="#1A1918", size=11)))
         theme(donut, height=340)
         st.plotly_chart(donut, use_container_width=True)
 
-    # Group / gender breakdowns
+    # Group / Gender breakdowns
     with st.expander("Group · Gender breakdowns"):
         for dim, title in [("merch_group", "By Merchandising Group"), ("gender", "By Gender")]:
             st.markdown(f"**{title}**")
@@ -484,15 +467,17 @@ with tab2:
         )
         scatter.update_traces(marker=dict(line=dict(width=1, color="#FFFFFF"), opacity=0.85))
         scatter.add_hline(y=med_y, line_dash="dot", line_color="#6E6A63", opacity=0.5,
-                          annotation_text=f"Median YoY {med_y:+.1f}%", annotation_position="bottom right")
+                          annotation_text=f"Median YoY {med_y:+.1f}%", annotation_position="bottom right",
+                          annotation_font=dict(color="#1A1918"))
         scatter.add_vline(x=med_x, line_dash="dot", line_color="#6E6A63", opacity=0.5,
-                          annotation_text=f"Median ${med_x:,.0f}", annotation_position="top right")
+                          annotation_text=f"Median ${med_x:,.0f}", annotation_position="top right",
+                          annotation_font=dict(color="#1A1918"))
         scatter.update_xaxes(tickprefix="$", tickformat=",.0f")
         scatter.update_yaxes(ticksuffix="%")
         theme(scatter, height=520)
         st.plotly_chart(scatter, use_container_width=True)
 
-        # Brand scorecard
+        # Brand scorecard — lowercase first, then rename for display
         st.markdown('<h2 class="section-title">Brand Scorecard</h2>', unsafe_allow_html=True)
         rank = mb.sort_values("sales", ascending=False).copy()
         rank["Sales"] = rank["sales"].map(lambda v: f"${v:,.0f}")
@@ -519,14 +504,43 @@ with tab3:
     sku_rev["cum_pct"] = sku_rev["revenue"].cumsum() / sku_rev["revenue"].sum() * 100
     sku_rev["rev_pct"] = sku_rev["revenue"] / sku_rev["revenue"].sum() * 100
 
-        if len(cur_top):
+    if len(sku_rev) > 1:
+        pareto = make_subplots(specs=[[{"secondary_y": True}]])
+        pareto.add_trace(go.Bar(x=sku_rev["rank"], y=sku_rev["revenue"], name="Revenue",
+                                marker_color="#B89758", opacity=0.9), secondary_y=False)
+        pareto.add_trace(go.Scatter(x=sku_rev["rank"], y=sku_rev["cum_pct"], name="Cumulative %",
+                                    line=dict(color="#1A1918", width=2), mode="lines+markers",
+                                    marker=dict(size=4)), secondary_y=True)
+        if len(sku_rev) >= 30:
+            pareto.add_vline(x=30, line_dash="dash", line_color="#8C6D46",
+                             annotation_text="Top 30", annotation_position="top",
+                             annotation_font=dict(color="#1A1918"))
+        pareto.add_hline(y=80, line_dash="dash", line_color="#8C6D46", secondary_y=True,
+                         annotation_text="80%", annotation_position="bottom left",
+                         annotation_font=dict(color="#1A1918"))
+        pareto.update_yaxes(title_text="Revenue ($)", tickprefix="$", tickformat=",.0f", secondary_y=False)
+        pareto.update_yaxes(title_text="Cumulative %", range=[0, 105], secondary_y=True)
+        pareto.update_xaxes(title_text="SKU Rank")
+        theme(pareto, height=420)
+        st.plotly_chart(pareto, use_container_width=True)
+
+        top30 = sku_rev.head(30).copy()
+        top30_cum = top30["cum_pct"].iloc[-1]
+        st.caption(f"Top 30 SKUs = {top30_cum:.1f}% of period revenue.")
+
+    st.markdown('<h2 class="section-title">Top 30 Key SKUs — Velocity Scorecard</h2>', unsafe_allow_html=True)
+    cur_top = top_skus(cur_tx, n=30)
+    pri_top = top_skus(pri_tx, n=30).rename(columns={"sales": "prior_sales"})
+    if len(cur_top):
         m = cur_top.merge(pri_top[["sku", "prior_sales"]], on="sku", how="left").fillna(0)
         m["YoY"] = m.apply(lambda r: f"{(r['sales']-r['prior_sales'])/r['prior_sales']*100:+.1f}%"
                            if r["prior_sales"] else "—", axis=1)
         m["Rev %"] = (m["sales"] / cur["sales"] * 100).map(lambda v: f"{v:.1f}%")
         m["Units/Day"] = (m["units"] / days_in_period).map(lambda v: f"{v:.1f}")
-        disp = m[["sku_name", "brand", "merch_group", "category", "units", "sales", "Rev %", "Units/Day", "YoY"]].copy()
-        disp.columns = ["SKU", "Brand", "Group", "Category", "Units", "Sales", "Rev %", "Units/Day", "YoY"]
+        disp = m[["sku_name", "brand", "merch_group", "category", "units", "sales",
+                  "Rev %", "Units/Day", "YoY"]].copy()
+        disp.columns = ["SKU", "Brand", "Group", "Category", "Units", "Sales",
+                        "Rev %", "Units/Day", "YoY"]
         disp["Sales"] = disp["Sales"].map(lambda v: f"${v:,.0f}")
         st.dataframe(disp, use_container_width=True, hide_index=True, height=520)
 
@@ -658,19 +672,20 @@ with tab5:
                   "ATV": (g["avg_sales"].sum() / g["avg_txns"].sum()) if g["avg_txns"].sum() else 0,
               })).reset_index())
 
-        for metric, fmt, title in [
-            ("Sales / day", "$%{text}", "Average Daily Sales"),
-            ("Conversion", "%{text}", "Conversion %"),
-            ("ATV", "$%{text}", "ATV"),
+        for metric, title in [
+            ("Sales / day", "Average Daily Sales"),
+            ("Conversion", "Conversion %"),
+            ("ATV", "ATV"),
         ]:
-            val_col = metric
             fig_bar = px.bar(
-                wk, x="merch_group", y=val_col, color="period", barmode="group",
+                wk, x="merch_group", y=metric, color="period", barmode="group",
                 color_discrete_map={"Weekday (Mon–Thu)": "#1A1918", "Weekend (Fri–Sun)": "#B89758"},
-                labels={"merch_group": "", val_col: title},
+                labels={"merch_group": "", metric: title},
             )
-            fig_bar.update_traces(texttemplate="%{y:.2f}" if metric == "Conversion" else "$%{y:,.0f}",
-                                  textposition="outside", textfont=dict(family="Inter", size=10))
+            fig_bar.update_traces(
+                texttemplate="%{y:.1%}" if metric == "Conversion" else "$%{y:,.0f}",
+                textposition="outside", textfont=dict(family="Inter", size=10, color="#1A1918"),
+            )
             if metric == "Conversion":
                 fig_bar.update_yaxes(tickformat=".1%")
             theme(fig_bar, height=320)
