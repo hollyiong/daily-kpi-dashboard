@@ -519,32 +519,7 @@ with tab3:
     sku_rev["cum_pct"] = sku_rev["revenue"].cumsum() / sku_rev["revenue"].sum() * 100
     sku_rev["rev_pct"] = sku_rev["revenue"] / sku_rev["revenue"].sum() * 100
 
-    if len(sku_rev) > 1:
-        pareto = make_subplots(specs=[[{"secondary_y": True}]])
-        pareto.add_trace(go.Bar(x=sku_rev["rank"], y=sku_rev["revenue"], name="Revenue",
-                                marker_color="#B89758", opacity=0.9), secondary_y=False)
-        pareto.add_trace(go.Scatter(x=sku_rev["rank"], y=sku_rev["cum_pct"], name="Cumulative %",
-                                    line=dict(color="#1A1918", width=2), mode="lines+markers",
-                                    marker=dict(size=4)), secondary_y=True)
-        if len(sku_rev) >= 30:
-            pareto.add_vline(x=30, line_dash="dash", line_color="#8C6D46",
-                             annotation_text="Top 30", annotation_position="top")
-        pareto.add_hline(y=80, line_dash="dash", line_color="#8C6D46", secondary_y=True,
-                         annotation_text="80%", annotation_position="bottom left")
-        pareto.update_yaxes(title_text="Revenue ($)", tickprefix="$", tickformat=",.0f", secondary_y=False)
-        pareto.update_yaxes(title_text="Cumulative %", range=[0, 105], secondary_y=True)
-        pareto.update_xaxes(title_text="SKU Rank")
-        theme(pareto, height=420)
-        st.plotly_chart(pareto, use_container_width=True)
-
-        top30 = sku_rev.head(30).copy()
-        top30_cum = top30["cum_pct"].iloc[-1]
-        st.caption(f"Top 30 SKUs = {top30_cum:.1f}% of period revenue.")
-
-    st.markdown('<h2 class="section-title">Top 30 Key SKUs — Velocity Scorecard</h2>', unsafe_allow_html=True)
-    cur_top = top_skus(cur_tx, n=30)
-    pri_top = top_skus(pri_tx, n=30).rename(columns={"sales": "prior_sales"})
-    if len(cur_top):
+        if len(cur_top):
         m = cur_top.merge(pri_top[["sku", "prior_sales"]], on="sku", how="left").fillna(0)
         m["YoY"] = m.apply(lambda r: f"{(r['sales']-r['prior_sales'])/r['prior_sales']*100:+.1f}%"
                            if r["prior_sales"] else "—", axis=1)
