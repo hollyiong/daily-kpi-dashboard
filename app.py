@@ -29,105 +29,123 @@ CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap');
 
-.stApp { background: #FAF8F5; color: #1A1918; font-family: 'Inter', sans-serif; font-weight: 300; }
-h1, h2, h3, h4 { font-family: 'Cormorant Garamond', serif !important; font-weight: 500 !important; color: #1A1918; }
+/* ---------- Base ---------- */
+.stApp, .stApp * { color: #1A1918; }
+.stApp { background: #FAF8F5; font-family: 'Inter', sans-serif; font-weight: 300; }
+h1, h2, h3, h4 { font-family: 'Cormorant Garamond', serif !important; font-weight: 500 !important; color: #1A1918 !important; }
 [data-testid="stAppViewContainer"] { background: #FAF8F5; }
 [data-testid="stSidebar"] { background: #F3EFEA !important; }
-[data-testid="stSidebar"] * { color: #1A1918; }
+[data-testid="stSidebar"] * { color: #1A1918 !important; }
+[data-testid="stSidebar"] label { color: #6E6A63 !important; }
+[data-testid="stHeader"] { background: rgba(250,248,245,0.9) !important; }
 
-.main-title { font-family: 'Cormorant Garamond', serif !important; font-size: 3.2rem !important; line-height: 1.05 !important; margin: 0.4rem 0 0.2rem !important; font-weight: 500 !important; color: #1A1918; }
-.main-subtitle { font-size: 0.92rem; color: #6E6A63; margin: 0 0 1.2rem; letter-spacing: 0.02em; }
-.hero-eyebrow { font-size: 0.65rem; letter-spacing: 0.24em; text-transform: uppercase; color: #B89758; margin-bottom: 4px; font-weight: 500; }
-.section-title { font-size: 1.35rem !important; margin: 1.6rem 0 0.4rem !important; font-weight: 500 !important; }
-.section-hint { font-size: 0.8rem; color: #6E6A63; margin: 0 0 0.9rem; font-style: italic; }
+/* ---------- Markdown body ---------- */
+[data-testid="stMarkdownContainer"], [data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] span, [data-testid="stMarkdownContainer"] li,
+[data-testid="stMarkdownContainer"] strong { color: #1A1918 !important; }
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * { color: #6E6A63 !important; }
 
-/* Executive Summary callout */
+/* ---------- Headings / custom ---------- */
+.main-title { font-family: 'Cormorant Garamond', serif !important; font-size: 3.2rem !important; line-height: 1.05 !important; margin: 0.4rem 0 0.2rem !important; font-weight: 500 !important; color: #1A1918 !important; }
+.main-subtitle { font-size: 0.92rem; color: #6E6A63 !important; margin: 0 0 1.2rem; letter-spacing: 0.02em; }
+.hero-eyebrow { font-size: 0.65rem; letter-spacing: 0.24em; text-transform: uppercase; color: #B89758 !important; margin-bottom: 4px; font-weight: 500; }
+.section-title { font-size: 1.35rem !important; margin: 1.6rem 0 0.4rem !important; font-weight: 500 !important; color: #1A1918 !important; }
+.section-hint { font-size: 0.8rem; color: #6E6A63 !important; margin: 0 0 0.9rem; font-style: italic; }
+
+/* ---------- Executive Summary ---------- */
 .exec-summary {
     background: linear-gradient(135deg, #FFFFFF 0%, #FAF8F5 100%);
-    border: 1px solid #E5DFD5;
-    border-left: 4px solid #B89758;
-    padding: 30px 34px;
-    margin: 1.5rem 0 1.8rem;
+    border: 1px solid #E5DFD5; border-left: 4px solid #B89758;
+    padding: 30px 34px; margin: 1.5rem 0 1.8rem;
     box-shadow: 0 1px 2px rgba(26,25,24,0.03);
 }
-.exec-summary .eyebrow { font-size: 0.66rem; letter-spacing: 0.24em; text-transform: uppercase; color: #B89758; margin-bottom: 14px; font-weight: 600; }
-.exec-summary .headline { font-family: 'Cormorant Garamond', serif; font-size: 1.65rem; line-height: 1.25; color: #1A1918; margin: 0 0 16px; font-weight: 500; font-style: italic; }
-.exec-summary .body { font-size: 0.93rem; line-height: 1.75; color: #3A3633; margin: 0; font-family: 'Inter', sans-serif; font-weight: 300; }
-.exec-summary .body strong { color: #1A1918; font-weight: 500; }
+.exec-summary .eyebrow { font-size: 0.66rem; letter-spacing: 0.24em; text-transform: uppercase; color: #B89758 !important; margin-bottom: 14px; font-weight: 600; }
+.exec-summary .headline { font-family: 'Cormorant Garamond', serif; font-size: 1.65rem; line-height: 1.25; color: #1A1918 !important; margin: 0 0 16px; font-weight: 500; font-style: italic; }
+.exec-summary .body { font-size: 0.93rem; line-height: 1.75; color: #3A3633 !important; margin: 0; font-family: 'Inter', sans-serif; font-weight: 300; }
+.exec-summary .body strong { color: #1A1918 !important; font-weight: 600; }
 
-/* st.metric boutique display cards */
+/* ---------- st.metric cards ---------- */
 [data-testid="stMetric"] {
-    background: #FFFFFF;
-    border: 1px solid #E5DFD5;
-    border-top: 3px solid #B89758;
-    padding: 16px 18px 14px !important;
-    border-radius: 0 !important;
-    box-shadow: 0 1px 2px rgba(26,25,24,0.03);
+    background: #FFFFFF !important; border: 1px solid #E5DFD5;
+    border-top: 3px solid #B89758; padding: 16px 18px 14px !important;
+    border-radius: 0 !important; box-shadow: 0 1px 2px rgba(26,25,24,0.03);
 }
-[data-testid="stMetricLabel"] {
-    color: #6E6A63 !important;
-    text-transform: uppercase;
-    font-size: 0.66rem !important;
-    letter-spacing: 0.14em !important;
-    font-weight: 500 !important;
-}
-[data-testid="stMetricLabel"] * {
-    color: #6E6A63 !important;
-    text-transform: uppercase !important;
-    font-size: 0.66rem !important;
-    letter-spacing: 0.14em !important;
-}
-[data-testid="stMetricValue"] {
-    font-family: 'Cormorant Garamond', serif !important;
-    font-weight: 500 !important;
-    color: #1A1918 !important;
-    font-size: 2rem !important;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.05 !important;
-}
-[data-testid="stMetricDelta"] {
+[data-testid="stMetric"] * { color: #1A1918; }
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] * {
+    color: #6E6A63 !important; text-transform: uppercase !important;
+    font-size: 0.66rem !important; letter-spacing: 0.14em !important; font-weight: 500 !important;
     font-family: 'Inter', sans-serif !important;
-    font-size: 0.72rem !important;
-    font-weight: 500 !important;
-    font-variant-numeric: tabular-nums;
-    margin-top: 4px !important;
 }
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] * {
+    font-family: 'Cormorant Garamond', serif !important; font-weight: 500 !important;
+    color: #1A1918 !important; font-size: 2rem !important;
+    font-variant-numeric: tabular-nums; line-height: 1.05 !important;
+}
+[data-testid="stMetricDelta"], [data-testid="stMetricDelta"] * {
+    font-family: 'Inter', sans-serif !important; font-size: 0.72rem !important;
+    font-weight: 500 !important; font-variant-numeric: tabular-nums;
+}
+[data-testid="stMetricDelta"] [data-testid="stMetricDeltaIcon-Up"] + div,
+[data-testid="stMetricDelta"] [data-testid="stMetricDeltaIcon-Down"] + div { color: inherit !important; }
 
-/* Tabs */
+/* ---------- Tabs ---------- */
 .stTabs [data-baseweb="tab-list"] { gap: 0; border-bottom: 1px solid #E5DFD5; background: transparent; }
 .stTabs [data-baseweb="tab"] {
-    background: transparent !important;
-    border: none !important;
-    padding: 12px 20px !important;
-    font-family: 'Inter', sans-serif !important;
-    font-size: 0.72rem !important;
-    letter-spacing: 0.14em !important;
-    text-transform: uppercase !important;
-    color: #6E6A63 !important;
-    font-weight: 500 !important;
-    border-bottom: 2px solid transparent !important;
+    background: transparent !important; border: none !important;
+    padding: 12px 20px !important; font-family: 'Inter', sans-serif !important;
+    font-size: 0.72rem !important; letter-spacing: 0.14em !important;
+    text-transform: uppercase !important; color: #6E6A63 !important;
+    font-weight: 500 !important; border-bottom: 2px solid transparent !important;
 }
+.stTabs [data-baseweb="tab"] * { color: #6E6A63 !important; }
 .stTabs [aria-selected="true"] { color: #1A1918 !important; border-bottom: 2px solid #B89758 !important; }
+.stTabs [aria-selected="true"] * { color: #1A1918 !important; }
 
-/* Tables */
-[data-testid="stDataFrame"] { font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; border: 1px solid #E5DFD5; }
+/* ---------- Dataframes (glide-data-grid cells) ---------- */
+[data-testid="stDataFrame"], [data-testid="stDataFrame"] * { color: #1A1918 !important; }
+[data-testid="stDataFrame"] { border: 1px solid #E5DFD5 !important; font-variant-numeric: tabular-nums; }
+[data-testid="stDataFrame"] canvas { color: #1A1918 !important; }
 
-/* Buttons */
-.stButton > button, .stDownloadButton > button {
-    background: #1A1918 !important; color: #FAF8F5 !important; border: none !important;
-    border-radius: 0 !important; letter-spacing: 0.15em !important;
-    text-transform: uppercase !important; font-size: 0.7rem !important;
-    padding: 0.7rem 1.6rem !important; font-weight: 500 !important;
-}
-.stButton > button:hover, .stDownloadButton > button:hover { background: #B89758 !important; }
+/* ---------- Selectbox / multiselect ---------- */
+[data-baseweb="select"] > div { background: #FFFFFF !important; border-color: #E5DFD5 !important; border-radius: 0 !important; }
+[data-baseweb="select"] * { color: #1A1918 !important; }
+[data-baseweb="select"] svg { fill: #6E6A63 !important; }
+[data-baseweb="tag"] { background: #F3EFEA !important; color: #1A1918 !important; }
+[data-baseweb="tag"] * { color: #1A1918 !important; }
+[data-baseweb="popover"] { background: #FFFFFF !important; }
+[data-baseweb="popover"] * { color: #1A1918 !important; }
+[data-baseweb="menu"] { background: #FFFFFF !important; }
+[data-baseweb="menu"] li { color: #1A1918 !important; background: #FFFFFF !important; }
+[data-baseweb="menu"] li:hover, [role="option"]:hover { background: #F3EFEA !important; }
+[role="option"][aria-selected="true"] { background: #F3EFEA !important; color: #1A1918 !important; }
+[data-baseweb="input"] { background: #FFFFFF !important; }
+[data-baseweb="input"] * { color: #1A1918 !important; }
+[data-baseweb="input"] input { color: #1A1918 !important; }
 
-/* Form labels */
-div[data-testid="stSelectbox"] label, div[data-testid="stMultiSelect"] label,
-div[data-testid="stDateInput"] label, div[data-testid="stRadio"] label {
+/* ---------- Date input ---------- */
+[data-testid="stDateInput"] [data-baseweb="input"] input { color: #1A1918 !important; }
+[data-testid="stDateInput"] svg { fill: #6E6A63 !important; }
+
+/* ---------- Form labels ---------- */
+div[data-testid="stSelectbox"] > label, div[data-testid="stMultiSelect"] > label,
+div[data-testid="stDateInput"] > label, div[data-testid="stRadio"] > label {
     font-size: 0.7rem !important; letter-spacing: 0.12em !important;
     text-transform: uppercase !important; color: #6E6A63 !important; font-weight: 500 !important;
 }
+
+/* ---------- Buttons ---------- */
+.stButton > button, .stDownloadButton > button {
+    background: #1A1918 !important; color: #FAF8F5 !important;
+    border: none !important; border-radius: 0 !important;
+    letter-spacing: 0.15em !important; text-transform: uppercase !important;
+    font-size: 0.7rem !important; padding: 0.7rem 1.6rem !important; font-weight: 500 !important;
+}
+.stButton > button:hover, .stDownloadButton > button:hover { background: #B89758 !important; }
+
+/* ---------- Divider / alerts ---------- */
 hr { border: none; border-top: 1px solid #E5DFD5 !important; margin: 1.8rem 0 !important; }
+[data-testid="stAlert"] { background: #FBF8F2 !important; color: #1A1918 !important; border: 1px solid #E5DFD5 !important; }
+[data-testid="stAlert"] * { color: #1A1918 !important; }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -137,16 +155,38 @@ def theme(fig, height=400):
     fig.update_layout(
         plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF",
         font=dict(family="Inter, sans-serif", color="#1A1918", size=11),
+        title_font=dict(family="Cormorant Garamond, serif", color="#1A1918", size=14),
         margin=dict(l=20, r=20, t=30, b=20), height=height,
-        hoverlabel=dict(bgcolor="#FFFFFF", bordercolor="#B89758",
-                        font=dict(family="Inter", size=11)),
-        legend=dict(font=dict(family="Inter", size=10),
-                    bgcolor="rgba(255,255,255,0)", bordercolor="#E5DFD5", borderwidth=1),
+        hoverlabel=dict(
+            bgcolor="#FFFFFF", bordercolor="#B89758",
+            font=dict(family="Inter, sans-serif", size=11, color="#1A1918"),
+        ),
+        legend=dict(
+            font=dict(family="Inter, sans-serif", size=10, color="#1A1918"),
+            bgcolor="rgba(255,255,255,0.9)", bordercolor="#E5DFD5", borderwidth=1,
+            title=dict(font=dict(color="#1A1918")),
+        ),
     )
-    fig.update_xaxes(showgrid=True, gridcolor="#E5DFD5", gridwidth=0.5, zeroline=False,
-                     tickfont=dict(size=10, color="#6E6A63"))
-    fig.update_yaxes(showgrid=True, gridcolor="#E5DFD5", gridwidth=0.5, zeroline=False,
-                     tickfont=dict(size=10, color="#6E6A63"))
+    fig.update_xaxes(
+        showgrid=True, gridcolor="#E5DFD5", gridwidth=0.5, zeroline=False,
+        tickfont=dict(size=10, color="#1A1918"),
+        title_font=dict(family="Inter, sans-serif", color="#1A1918", size=11),
+        linecolor="#E5DFD5", showline=True,
+    )
+    fig.update_yaxes(
+        showgrid=True, gridcolor="#E5DFD5", gridwidth=0.5, zeroline=False,
+        tickfont=dict(size=10, color="#1A1918"),
+        title_font=dict(family="Inter, sans-serif", color="#1A1918", size=11),
+        linecolor="#E5DFD5", showline=True,
+    )
+    # subplot titles
+    for ann in fig.layout.annotations:
+        ann.font = dict(family="Inter, sans-serif", color="#1A1918", size=11)
+    # colorbars
+    for trace in fig.data:
+        if hasattr(trace, "colorbar") and trace.colorbar:
+            trace.colorbar.tickfont = dict(color="#1A1918", size=10, family="Inter, sans-serif")
+            trace.colorbar.title = dict(font=dict(color="#1A1918", size=11, family="Inter, sans-serif"))
     return fig
 
 # ---------- Load data ----------
@@ -385,7 +425,7 @@ with tab1:
             textfont=dict(family="Inter", size=11, color="#1A1918"),
             hovertemplate="<b>%{label}</b><br>Sales: $%{value:,.0f}<br>Share: %{percent}<extra></extra>",
         )])
-        donut.update_layout(showlegend=True, margin=dict(l=20, r=20, t=20, b=20), height=340)
+        donut.update_layout(legend=dict(font=dict(color="#1A1918", size=11)))
         theme(donut, height=340)
         st.plotly_chart(donut, use_container_width=True)
 
