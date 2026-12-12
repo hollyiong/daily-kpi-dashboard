@@ -425,6 +425,8 @@ with tab1:
             textfont=dict(family="Inter", size=11, color="#1A1918"),
             hovertemplate="<b>%{label}</b><br>Sales: $%{value:,.0f}<br>Share: %{percent}<extra></extra>",
         )])
+        donut.update_layout(showlegend=True, margin=dict(l=20, r=20, t=20, b=20), height=340)
+        theme(donut, height=340)
         donut.update_layout(legend=dict(font=dict(color="#1A1918", size=11)))
         theme(donut, height=340)
         st.plotly_chart(donut, use_container_width=True)
