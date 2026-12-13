@@ -1,5 +1,6 @@
 # Daily KPI Reporting
 
+Built to answer the question a retail manager actually asks every morning: where is the gap versus last year, and is it traffic, conversion or basket? This is a working prototype on synthetic data — the KPI definitions and slicers mirror a real luxury POS reporting stack.
 A Streamlit dashboard that reports daily POS KPIs — Sales, Transactions, Units,
 Traffic, Conversion, UPT, AOV — sliced by merchandising group, brand, category,
 gender, store, and top 30 SKUs, with Month-to-Date (MTD) and Year-over-Year (YoY)
