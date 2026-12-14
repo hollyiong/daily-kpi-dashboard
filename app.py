@@ -1,6 +1,5 @@
-"""Daily KPI Reporting — Executive Luxury Retail Intelligence
-Quiet-luxury editorial suite: variance decomposition, hierarchy drill-down,
-boutique & client dynamics, SKU explorer."""
+"""Daily KPI Reporting — Editorial Executive Intelligence Suite
+Quiet-luxury design · 4-tab architecture · variance decomposition · sparklines."""
 from __future__ import annotations
 
 import math
@@ -14,25 +13,27 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from src.data_gen import BRANDS_BY_GROUP, CATEGORIES_BY_GROUP, STORES, generate_data
+from src.data_gen import (
+    BRANDS_BY_GROUP, CATEGORIES_BY_GROUP, STORES, generate_data,
+)
 from src.kpi import (
-    aggregate, filter_df, kpis, period_bounds, slice_period, top_skus, yoy_same_period,
+    aggregate, daily_series, filter_df, kpis, pct_change, period_bounds,
+    slice_period, top_skus, variance_decomposition, yoy_same_period,
 )
 
-st.set_page_config(page_title="Daily KPI · Executive Suite", page_icon="◆", layout="wide")
+st.set_page_config(page_title="Daily KPI · Editorial Briefing", page_icon="◆", layout="wide")
 
 # ============================================================
 # DESIGN SYSTEM
 # ============================================================
-INK = "#1A1A1A"
-SLATE = "#6E6A63"
 GOLD = "#B4975A"
-SAGE = "#2E6F40"
-TERRA = "#A63A3A"
+CHARCOAL = "#1A1A1A"
+MUTED = "#6E6A63"
 BORDER = "#E8E5DF"
-SURFACE = "#FFFFFF"
-BG = "#FAF9F6"
-PALETTE = [INK, GOLD, "#8C6D46", "#C5B9A5", "#4A4845", SLATE, "#D4C4B0", "#A8875A"]
+ALABASTER = "#FAF9F6"
+POS = "#2E6F40"
+NEG = "#A63A3A"
+LUXURY_PALETTE = [CHARCOAL, GOLD, "#8C6D46", "#C5B9A5", "#4A4845", MUTED, "#D4C4B0", "#A8875A"]
 
 CSS = """
 <style>
@@ -42,154 +43,157 @@ CSS = """
 .stApp { background: #FAF9F6; font-family: 'Inter', sans-serif; font-weight: 300; }
 h1, h2, h3, h4 { font-family: 'Cormorant Garamond', serif !important; font-weight: 500 !important; color: #1A1A1A !important; }
 [data-testid="stAppViewContainer"] { background: #FAF9F6; }
-[data-testid="stSidebar"] { background: #F3EFEA !important; }
+[data-testid="stHeader"] { background: rgba(250,249,246,0.92) !important; }
+[data-testid="stToolbar"] { visibility: hidden; }
+#MainMenu, footer { visibility: hidden; }
+[data-testid="stSidebar"] { background: #F4F1EC !important; }
 [data-testid="stSidebar"] * { color: #1A1A1A !important; }
 [data-testid="stSidebar"] label { color: #6E6A63 !important; }
-[data-testid="stHeader"] { background: rgba(250,249,246,0.95) !important; }
 
-.main-title { font-family: 'Cormorant Garamond', serif !important; font-size: 2.9rem !important;
-    line-height: 1.05 !important; margin: 0.2rem 0 0.1rem !important; font-weight: 500 !important; }
-.main-subtitle { font-size: 0.88rem; color: #6E6A63 !important; margin: 0 0 1rem; letter-spacing: 0.02em; }
-.hero-eyebrow { font-size: 0.62rem; letter-spacing: 0.24em; text-transform: uppercase;
-    color: #B4975A !important; margin-bottom: 2px; font-weight: 600; }
-.section-title { font-size: 1.25rem !important; margin: 1.4rem 0 0.3rem !important; font-weight: 500 !important; }
+.main-title { font-family: 'Cormorant Garamond', serif !important; font-size: 2.6rem !important; line-height: 1.05 !important; margin: 0.2rem 0 0.1rem !important; font-weight: 500 !important; color: #1A1A1A !important; }
+.hero-eyebrow { font-size: 0.6rem; letter-spacing: 0.26em; text-transform: uppercase; color: #B4975A !important; margin-bottom: 3px; font-weight: 600; }
+.section-title { font-size: 1.25rem !important; margin: 1.4rem 0 0.3rem !important; font-weight: 500 !important; color: #1A1A1A !important; }
 .section-hint { font-size: 0.76rem; color: #6E6A63 !important; margin: 0 0 0.7rem; font-style: italic; }
 
-/* Executive callout */
+/* Executive variance callout */
 .exec-callout {
-    background: linear-gradient(135deg, #FFFFFF 0%, #FAF9F6 100%);
-    border: 1px solid #E8E5DF; border-left: 4px solid #B4975A;
-    padding: 26px 30px; margin: 0.8rem 0 1.2rem;
+    background: #FFFFFF; border: 1px solid #E8E5DF; border-left: 4px solid #B4975A;
+    padding: 22px 28px; margin: 0.8rem 0 1.2rem;
 }
-.exec-callout .eyebrow { font-size: 0.64rem; letter-spacing: 0.24em; text-transform: uppercase;
-    color: #B4975A !important; margin-bottom: 10px; font-weight: 600; }
-.exec-callout .headline { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem;
-    line-height: 1.3; color: #1A1A1A !important; margin: 0; font-weight: 500; font-style: italic; }
-.exec-callout .body { font-size: 0.88rem; line-height: 1.7; color: #3A3633 !important; margin: 12px 0 0; }
-.exec-callout .body strong { color: #1A1A1A !important; font-weight: 600; }
+.exec-callout .sent { font-family: 'Cormorant Garamond', serif; font-size: 1.35rem; line-height: 1.35; color: #1A1A1A !important; margin: 0; font-weight: 500; }
+.exec-callout .sent strong { color: #1A1A1A !important; font-weight: 600; }
+.exec-callout .sent .pos { color: #2E6F40 !important; font-weight: 600; }
+.exec-callout .sent .neg { color: #A63A3A !important; font-weight: 600; }
 
-/* Metric cards */
-[data-testid="stMetric"] {
-    background: #FFFFFF !important; border: 1px solid #E8E5DF;
-    border-top: 3px solid #B4975A; padding: 12px 14px 10px !important;
-    border-radius: 0 !important; box-shadow: 0 1px 2px rgba(26,26,26,0.03);
+/* KPI cards */
+.kpi-card {
+    background: #FFFFFF; border: 1px solid #E8E5DF; border-top: 3px solid #B4975A;
+    padding: 12px 14px 10px; height: 118px; position: relative;
 }
-[data-testid="stMetric"] * { color: #1A1A1A; }
-[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] * {
-    color: #6E6A63 !important; text-transform: uppercase !important;
-    font-size: 0.62rem !important; letter-spacing: 0.12em !important; font-weight: 500 !important;
-    font-family: 'Inter', sans-serif !important;
-}
-[data-testid="stMetricValue"], [data-testid="stMetricValue"] * {
-    font-family: 'Cormorant Garamond', serif !important; font-weight: 500 !important;
-    color: #1A1A1A !important; font-size: 1.65rem !important;
-    font-variant-numeric: tabular-nums; line-height: 1.1 !important;
-}
-[data-testid="stMetricDelta"], [data-testid="stMetricDelta"] * {
-    font-family: 'Inter', sans-serif !important; font-size: 0.7rem !important;
-    font-weight: 500 !important; font-variant-numeric: tabular-nums;
-}
+.kpi-label { font-size: 0.58rem; letter-spacing: 0.14em; text-transform: uppercase; color: #6E6A63 !important; font-weight: 500; margin-bottom: 2px; }
+.kpi-value { font-family: 'Cormorant Garamond', serif; font-size: 1.55rem; font-weight: 500; line-height: 1.1; color: #1A1A1A !important; font-variant-numeric: tabular-nums; }
+.kpi-delta { font-size: 0.68rem; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 1px; }
+.kpi-delta.pos { color: #2E6F40 !important; }
+.kpi-delta.neg { color: #A63A3A !important; }
+.kpi-delta.neutral { color: #6E6A63 !important; }
+.kpi-spark { position: absolute; right: 10px; bottom: 8px; opacity: 0.85; }
 
 /* Tabs */
 .stTabs [data-baseweb="tab-list"] { gap: 0; border-bottom: 1px solid #E8E5DF; background: transparent; }
 .stTabs [data-baseweb="tab"] {
     background: transparent !important; border: none !important;
-    padding: 10px 18px !important; font-family: 'Inter', sans-serif !important;
-    font-size: 0.68rem !important; letter-spacing: 0.14em !important;
+    padding: 11px 18px !important; font-family: 'Inter', sans-serif !important;
+    font-size: 0.68rem !important; letter-spacing: 0.13em !important;
     text-transform: uppercase !important; color: #6E6A63 !important;
     font-weight: 500 !important; border-bottom: 2px solid transparent !important;
 }
-.stTabs [data-baseweb="tab"] * { color: #6E6A63 !important; }
 .stTabs [aria-selected="true"] { color: #1A1A1A !important; border-bottom: 2px solid #B4975A !important; }
-.stTabs [aria-selected="true"] * { color: #1A1A1A !important; }
 
-/* Dataframes */
-[data-testid="stDataFrame"], [data-testid="stDataFrame"] * { color: #1A1A1A !important; }
-[data-testid="stDataFrame"] { border: 1px solid #E8E5DF !important; font-variant-numeric: tabular-nums; }
+/* Expander as filter bar */
+[data-testid="stExpander"] { border: 1px solid #E8E5DF !important; border-radius: 0 !important; background: #FFFFFF !important; }
+[data-testid="stExpander"] summary { font-family: 'Inter', sans-serif !important; font-size: 0.7rem !important; letter-spacing: 0.14em !important; text-transform: uppercase !important; color: #6E6A63 !important; font-weight: 500 !important; }
 
-/* Selectbox / inputs */
+/* Widgets */
 [data-baseweb="select"] > div { background: #FFFFFF !important; border-color: #E8E5DF !important; border-radius: 0 !important; }
 [data-baseweb="select"] * { color: #1A1A1A !important; }
-[data-baseweb="select"] svg { fill: #6E6A63 !important; }
-[data-baseweb="tag"] { background: #F3EFEA !important; color: #1A1A1A !important; }
-[data-baseweb="tag"] * { color: #1A1A1A !important; }
+[data-baseweb="tag"] { background: #F4F1EC !important; color: #1A1A1A !important; }
 [data-baseweb="popover"], [data-baseweb="popover"] * { background: #FFFFFF !important; color: #1A1A1A !important; }
-[data-baseweb="menu"], [data-baseweb="menu"] * { background: #FFFFFF !important; color: #1A1A1A !important; }
-[data-baseweb="menu"] li:hover, [role="option"]:hover { background: #F3EFEA !important; }
-[role="option"][aria-selected="true"] { background: #F3EFEA !important; color: #1A1A1A !important; }
+[data-baseweb="menu"] li:hover { background: #F4F1EC !important; }
 [data-baseweb="input"], [data-baseweb="input"] * { background: #FFFFFF !important; color: #1A1A1A !important; }
-[data-baseweb="input"] input { color: #1A1A1A !important; }
-[data-testid="stDateInput"] [data-baseweb="input"] input { color: #1A1A1A !important; }
-[data-testid="stDateInput"] svg { fill: #6E6A63 !important; }
+div[data-testid="stSelectbox"] label, div[data-testid="stMultiSelect"] label,
+div[data-testid="stDateInput"] label { font-size: 0.64rem !important; letter-spacing: 0.12em !important; text-transform: uppercase !important; color: #6E6A63 !important; font-weight: 500 !important; }
 
-div[data-testid="stSelectbox"] > label, div[data-testid="stMultiSelect"] > label,
-div[data-testid="stDateInput"] > label, div[data-testid="stRadio"] > label {
-    font-size: 0.66rem !important; letter-spacing: 0.12em !important;
-    text-transform: uppercase !important; color: #6E6A63 !important; font-weight: 500 !important;
-}
+/* Dataframe */
+[data-testid="stDataFrame"] { border: 1px solid #E8E5DF !important; }
+[data-testid="stDataFrame"] * { color: #1A1A1A !important; }
+
+/* Buttons */
 .stButton > button, .stDownloadButton > button {
-    background: #1A1A1A !important; color: #FAF9F6 !important;
-    border: none !important; border-radius: 0 !important;
-    letter-spacing: 0.15em !important; text-transform: uppercase !important;
-    font-size: 0.66rem !important; padding: 0.6rem 1.4rem !important; font-weight: 500 !important;
+    background: #1A1A1A !important; color: #FAF9F6 !important; border: none !important;
+    border-radius: 0 !important; letter-spacing: 0.14em !important;
+    text-transform: uppercase !important; font-size: 0.66rem !important;
+    padding: 0.6rem 1.4rem !important; font-weight: 500 !important;
 }
 .stButton > button:hover, .stDownloadButton > button:hover { background: #B4975A !important; }
+
 hr { border: none; border-top: 1px solid #E8E5DF !important; margin: 1.4rem 0 !important; }
 [data-testid="stAlert"], [data-testid="stAlert"] * { background: #FBF8F2 !important; color: #1A1A1A !important; }
-[data-testid="stAlert"] { border: 1px solid #E8E5DF !important; }
-[data-testid="stExpander"] { border: 1px solid #E8E5DF !important; background: #FFFFFF !important; }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
 
 
 # ============================================================
-# PLOTLY THEME
+# HELPERS
 # ============================================================
-def theme(fig, height=380):
+def theme(fig, height=360):
     fig.update_layout(
         plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter, sans-serif", color=INK, size=11),
-        title_font=dict(family="Cormorant Garamond, serif", color=INK, size=13),
-        margin=dict(l=12, r=12, t=28, b=12), height=height,
+        font=dict(family="Inter, sans-serif", color=CHARCOAL, size=11),
+        margin=dict(l=10, r=10, t=30, b=10), height=height,
         hoverlabel=dict(bgcolor="#FFFFFF", bordercolor=GOLD,
-                        font=dict(family="Inter, sans-serif", size=11, color=INK)),
-        legend=dict(font=dict(family="Inter, sans-serif", size=10, color=INK),
-                    bgcolor="rgba(255,255,255,0.92)", bordercolor=BORDER, borderwidth=1,
-                    title=dict(font=dict(color=INK))),
+                        font=dict(family="Inter, sans-serif", size=11, color=CHARCOAL)),
+        legend=dict(font=dict(size=10, color=CHARCOAL), bgcolor="rgba(0,0,0,0)"),
     )
     fig.update_xaxes(showgrid=True, gridcolor=BORDER, gridwidth=0.5, zeroline=False,
-                     tickfont=dict(size=10, color=SLATE),
-                     title_font=dict(family="Inter, sans-serif", color=SLATE, size=10),
-                     linecolor=BORDER, showline=True)
+                     tickfont=dict(size=10, color=MUTED), showline=True, linecolor=BORDER)
     fig.update_yaxes(showgrid=True, gridcolor=BORDER, gridwidth=0.5, zeroline=False,
-                     tickfont=dict(size=10, color=SLATE),
-                     title_font=dict(family="Inter, sans-serif", color=SLATE, size=10),
-                     linecolor=BORDER, showline=True)
+                     tickfont=dict(size=10, color=MUTED), showline=True, linecolor=BORDER)
     for ann in fig.layout.annotations:
-        ann.font = dict(family="Inter, sans-serif", color=INK, size=10)
-    for trace in fig.data:
-        if hasattr(trace, "colorbar") and trace.colorbar:
-            trace.colorbar.tickfont = dict(color=INK, size=10, family="Inter, sans-serif")
-            trace.colorbar.title = dict(font=dict(color=INK, size=10, family="Inter, sans-serif"))
+        ann.font = dict(family="Inter, sans-serif", color=CHARCOAL, size=10)
     return fig
 
 
-def fmt_money(v, compact=True):
-    if v is None or (isinstance(v, float) and math.isnan(v)):
-        return "—"
-    if compact:
-        if abs(v) >= 1_000_000: return f"${v/1_000_000:.2f}M"
-        if abs(v) >= 1_000: return f"${v/1_000:.1f}K"
+def money_short(v: float) -> str:
+    if abs(v) >= 1_000_000:
+        return f"${v/1_000_000:,.2f}M"
+    if abs(v) >= 1_000:
+        return f"${v/1_000:,.0f}K"
     return f"${v:,.0f}"
 
 
-def pct(cur_v, pri_v):
-    return round((cur_v / pri_v - 1) * 100, 1) if pri_v else None
+def delta_class(pct):
+    if pct is None:
+        return "neutral"
+    return "pos" if pct >= 0 else "neg"
+
+
+def sparkline_svg(series, color=GOLD, w=78, h=26):
+    """Minimal SVG polyline sparkline."""
+    vals = [float(v) for v in series if pd.notna(v)]
+    if len(vals) < 2:
+        return ""
+    lo, hi = min(vals), max(vals)
+    span = hi - lo or 1.0
+    pts = []
+    for i, v in enumerate(vals):
+        x = 2 + i * (w - 4) / (len(vals) - 1)
+        y = h - 2 - ((v - lo) / span) * (h - 4)
+        pts.append(f"{x:.1f},{y:.1f}")
+    return (f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+            f'xmlns="http://www.w3.org/2000/svg"><polyline fill="none" '
+            f'stroke="{color}" stroke-width="1.5" stroke-linecap="round" '
+            f'stroke-linejoin="round" points="{" ".join(pts)}"/></svg>')
+
+
+def render_kpi_card(col, label, value, delta_pct, spark_series, formatter):
+    dcls = delta_class(delta_pct)
+    if delta_pct is None:
+        dhtml = '<span class="kpi-delta neutral">— vs PY</span>'
+    else:
+        arrow = "▲" if delta_pct >= 0 else "▼"
+        dhtml = f'<span class="kpi-delta {dcls}">{arrow} {abs(delta_pct):.1f}%</span>'
+    spark = sparkline_svg(spark_series)
+    col.markdown(
+        f'<div class="kpi-card"><div class="kpi-label">{label}</div>'
+        f'<div class="kpi-value">{formatter(value)}</div>{dhtml}'
+        f'<div class="kpi-spark">{spark}</div></div>',
+        unsafe_allow_html=True,
+    )
 
 
 # ============================================================
-# DATA
+# LOAD DATA
 # ============================================================
 @st.cache_data(show_spinner=False)
 def load_data():
@@ -198,54 +202,52 @@ def load_data():
 tx, traffic = load_data()
 
 # ============================================================
-# HEADER + COMPACT CONTROLS
+# HEADER
 # ============================================================
 st.markdown('<div class="hero-eyebrow">Point-of-Sale · Executive Intelligence</div>', unsafe_allow_html=True)
-st.markdown('<h1 class="main-title">Daily KPI Reporting</h1>', unsafe_allow_html=True)
-st.markdown('<p class="main-subtitle">Where is our variance against last year — and is it Traffic, Conversion or Basket?</p>',
-            unsafe_allow_html=True)
+st.markdown('<h1 class="main-title">Daily KPI Briefing</h1>', unsafe_allow_html=True)
 
-max_date = tx["date"].max().date()
-min_date = tx["date"].min().date()
-
-with st.expander("Controls · Report date, period & filters", expanded=False):
-    c1, c2, c3 = st.columns([1, 1, 2])
-    with c1:
+# ============================================================
+# COLLAPSIBLE FILTER BAR (top)
+# ============================================================
+with st.expander("Filters  ·  Report date · Period · Store · Group · Brand · Category · Gender", expanded=False):
+    f1, f2, f3, f4 = st.columns([1, 1, 1, 1])
+    max_date = tx["date"].max().date()
+    min_date = tx["date"].min().date()
+    with f1:
         report_date = st.date_input("Report date", value=max_date, min_value=min_date, max_value=max_date)
-    with c2:
-        period_kind = st.selectbox("Period", ["MTD", "QTD", "YTD", "Yesterday", "Last 7D", "Last 30D"])
-    with c3:
-        store = st.multiselect("Store", STORES, placeholder="All boutiques")
-
-    c4, c5, c6 = st.columns(3)
-    with c4:
+    with f2:
+        period_kind = st.selectbox(
+            "Period", ["Yesterday", "MTD", "QTD", "YTD", "Last 7D", "Last 30D"])
+    with f3:
+        store = st.multiselect("Store", STORES)
+    with f4:
         group = st.multiselect("Merchandising group", list(BRANDS_BY_GROUP.keys()))
-    with c5:
-        brand_pool = ([b for g in group for b in BRANDS_BY_GROUP[g]] if group
-                      else [b for bs in BRANDS_BY_GROUP.values() for b in bs])
+
+    f5, f6, f7 = st.columns([1, 1, 1])
+    brand_pool = ([b for g in group for b in BRANDS_BY_GROUP[g]] if group
+                  else [b for bs in BRANDS_BY_GROUP.values() for b in bs])
+    cat_pool = ([c for g in group for c in CATEGORIES_BY_GROUP[g]] if group
+                else [c for cs in CATEGORIES_BY_GROUP.values() for c in cs])
+    with f5:
         brand = st.multiselect("Brand", sorted(brand_pool))
-    with c6:
-        cat_pool = ([c for g in group for c in CATEGORIES_BY_GROUP[g]] if group
-                    else [c for cs in CATEGORIES_BY_GROUP.values() for c in cs])
+    with f6:
         category = st.multiselect("Category", sorted(set(cat_pool)))
+    with f7:
+        gender = st.multiselect("Gender", ["Women", "Men", "Unisex"])
 
-    gender = st.multiselect("Gender", ["Women", "Men", "Unisex"], placeholder="All genders")
+# ---------- period resolution ----------
+p_start, p_end = period_bounds(period_kind, report_date)
+py_start, py_end = yoy_same_period(p_start, p_end)
+days_in_period = max((p_end - p_start).days + 1, 1)
 
-if period_kind == "Yesterday":
-    p_start = p_end = report_date
-    py_start, py_end = yoy_same_period(p_start, p_end)
-else:
-    p_start, p_end = period_bounds(period_kind, report_date)
-    py_start, py_end = yoy_same_period(p_start, p_end)
-
-# Filter
+# ---------- filter ----------
 tx_f = tx.copy()
 if group:    tx_f = filter_df(tx_f, "merch_group", group)
 if brand:    tx_f = filter_df(tx_f, "brand", brand)
 if category: tx_f = filter_df(tx_f, "category", category)
 if gender:   tx_f = filter_df(tx_f, "gender", gender)
 if store:    tx_f = filter_df(tx_f, "store", store)
-
 tr_for_kpi = filter_df(traffic, "store", store) if store else traffic
 
 cur_tx, _ = slice_period(tx_f, tr_for_kpi, p_start, p_end)
@@ -255,295 +257,347 @@ pri_tr = slice_period(tx, tr_for_kpi, py_start, py_end)[1]
 
 cur = kpis(cur_tx, cur_tr)
 pri = kpis(pri_tx, pri_tr)
-days_in_period = (p_end - p_start).days + 1
 
 if len(cur_tx) == 0:
-    st.info("No current-period data for the selected filters. Adjust filters or period.")
+    st.info("No current-period data for the selected filters. Adjust your filters or period.")
     st.stop()
 
-# ============================================================
-# EXECUTIVE CALL-OUT (2 sentences)
-# ============================================================
-def build_callout(cur, pri, cur_tx, pri_tx, label):
-    sales_pct = pct(cur["sales"], pri["sales"])
-    direction = "up" if (sales_pct or 0) >= 0 else "down"
-
-    # Lever: log-ratio attribution
-    def lr(a, b): return math.log(a / b) if a > 0 and b > 0 else 0.0
-    l_conv, l_atv, l_traf = lr(cur["conversion"], pri["conversion"]), lr(cur["aov"], pri["aov"]), lr(cur["visits"], pri["visits"])
-    lever = max({"conversion": abs(l_conv), "atv": abs(l_atv), "traffic": abs(l_traf)}.items(), key=lambda x: x[1])[0]
-
-    # Top group
-    cur_g = aggregate(cur_tx, "merch_group")[["merch_group", "sales"]]
-    pri_g = aggregate(pri_tx, "merch_group")[["merch_group", "sales"]].rename(columns={"sales": "prior"})
-    mg = cur_g.merge(pri_g, on="merch_group", how="left").fillna(0)
-    mg["growth"] = mg["sales"] - mg["prior"]
-    top_g = mg.sort_values("growth", ascending=False).iloc[0]
-
-    lever_phrase = {
-        "conversion": f"a {abs(pct(cur['conversion'], pri['conversion']) or 0):.1f}% lift in conversion",
-        "atv": f"a {abs(pct(cur['aov'], pri['aov']) or 0):.1f}% lift in AOV",
-        "traffic": f"a {abs(pct(cur['visits'], pri['visits']) or 0):.1f}% increase in traffic",
-    }[lever]
-    other_map = {
-        "conversion": f"a {pct(cur['aov'], pri['aov']) or 0:+.1f}% move in AOV",
-        "atv": f"a {pct(cur['conversion'], pri['conversion']) or 0:+.1f}% move in conversion",
-        "traffic": f"a {pct(cur['conversion'], pri['conversion']) or 0:+.1f}% move in conversion",
-    }
-    s1 = (f"{label} Sales are <strong>{direction} {abs(sales_pct or 0):.1f}% YoY</strong>, propelled by "
-          f"<strong>{lever_phrase}</strong> across <strong>{top_g['merch_group']}</strong>.")
-    s2 = f"Offsetting the mix: {other_map[lever]} — the lever to protect or press is {lever}."
-    return f"{s1} {s2}"
-
-callout = build_callout(cur, pri, cur_tx, pri_tx, period_kind)
-st.markdown(f"""
-<div class="exec-callout">
-  <div class="eyebrow">Executive Briefing · {period_kind}</div>
-  <p class="headline">{callout}</p>
-</div>
-""", unsafe_allow_html=True)
+# ---------- daily series for sparklines & charts ----------
+cur_daily = daily_series(cur_tx, cur_tr, p_start, p_end)
+# sparkline window: last 14 days of the selected period (or available)
+spark_window = cur_daily.tail(min(len(cur_daily), 14))
 
 # ============================================================
-# TABS
+# TAB 1 — EXECUTIVE BRIEFING
 # ============================================================
 tab1, tab2, tab3, tab4 = st.tabs([
-    "Executive Briefing", "Merchandising & Brand", "Boutique & Client", "Top 30 SKUs & Explorer",
+    "Executive Briefing", "Merchandising & Brands", "Boutique & Client", "Top 30 SKUs",
 ])
 
-# ---------- TAB 1 ----------
 with tab1:
+    # ---------- Automated Variance Callout (2 sentences) ----------
+    vd = variance_decomposition(cur, pri)
+    sales_pct = (cur["sales"] / pri["sales"] - 1) * 100 if pri["sales"] else 0
+    conv_pct = (cur["conversion"] / pri["conversion"] - 1) * 100 if pri["conversion"] else 0
+    aov_pct = (cur["aov"] / pri["aov"] - 1) * 100 if pri["aov"] else 0
+    traf_pct = (cur["visits"] / pri["visits"] - 1) * 100 if pri["visits"] else 0
+
+    # which lever has the largest absolute dollar contribution?
+    lever_map = {
+        "Traffic": vd["delta_traffic"],
+        "Conversion": vd["delta_conversion"],
+        "Basket Size (AOV)": vd["delta_aov"],
+    }
+    top_lever = max(lever_map, key=lambda k: abs(lever_map[k]))
+
+    # top merchandising group by YoY dollar growth
+    cur_g = aggregate(cur_tx, "merch_group")[["merch_group", "sales"]]
+    pri_g = aggregate(pri_tx, "merch_group")[["merch_group", "sales"]].rename(columns={"sales": "prior_sales"})
+    mg = cur_g.merge(pri_g, on="merch_group", how="left").fillna(0)
+    mg["growth"] = mg["sales"] - mg["prior_sales"]
+    top_g = mg.sort_values("growth", ascending=False).iloc[0]
+
+    s_cls = "pos" if sales_pct >= 0 else "neg"
+    l_cls = "pos" if vd[f"delta_{top_lever.split()[0].lower() if 'Basket' not in top_lever else 'aov'}"] >= 0 else "neg"
+
+    sentence1 = (
+        f"{period_kind} Sales are <span class='{s_cls}'>{sales_pct:+.1f}% YoY</span>, "
+        f"with <strong>{top_g['merch_group']}</strong> contributing "
+        f"<strong>+{money_short(top_g['growth'])}</strong> of incremental revenue."
+    )
+    sentence2 = (
+        f"The gap is driven primarily by <strong>{top_lever}</strong> "
+        f"({money_short(lever_map[top_lever])}), with Traffic at <strong>{traf_pct:+.1f}%</strong>, "
+        f"Conversion at <strong>{conv_pct:+.1f}%</strong>, and AOV at <strong>{aov_pct:+.1f}%</strong>."
+    )
+
+    st.markdown(
+        f'<div class="exec-callout"><p class="sent">{sentence1} {sentence2}</p></div>',
+        unsafe_allow_html=True,
+    )
+
+    # ---------- Hero KPI Strip (7 metrics, sparklines) ----------
     st.markdown('<h2 class="section-title">Hero KPI Strip</h2>', unsafe_allow_html=True)
-    st.markdown('<p class="section-hint">Each card shows current value, YoY % delta, and a sparkline of the period trajectory.</p>',
+
+    kpi_defs = [
+        ("Sales", cur["sales"], pri["sales"], cur_daily["sales"], lambda v: money_short(v)),
+        ("Traffic", cur["visits"], pri["visits"], cur_daily["traffic"], lambda v: f"{v:,.0f}"),
+        ("Conversion", cur["conversion"], pri["conversion"], cur_daily["conversion"], lambda v: f"{v*100:.1f}%"),
+        ("Transactions", cur["transactions"], pri["transactions"], cur_daily["transactions"], lambda v: f"{v:,.0f}"),
+        ("AOV", cur["aov"], pri["aov"], cur_daily["aov"], lambda v: f"${v:,.0f}"),
+        ("UPT", cur["upt"], pri["upt"], cur_daily["upt"], lambda v: f"{v:.2f}"),
+        ("Units", cur["units"], pri["units"], cur_daily["units"], lambda v: f"{v:,.0f}"),
+    ]
+
+    cols_row1 = st.columns(4)
+    for i in range(4):
+        label, cv, pv, spark, fmt = kpi_defs[i]
+        dpct = (cv / pv - 1) * 100 if pv else None
+        render_kpi_card(cols_row1[i], label, cv, dpct, spark, fmt)
+
+    cols_row2 = st.columns(3)
+    for j in range(3):
+        label, cv, pv, spark, fmt = kpi_defs[4 + j]
+        dpct = (cv / pv - 1) * 100 if pv else None
+        render_kpi_card(cols_row2[j], label, cv, dpct, spark, fmt)
+
+    # ---------- Sales Bridge / Waterfall ----------
+    st.markdown('<h2 class="section-title">Sales Bridge — YoY Variance Decomposition</h2>', unsafe_allow_html=True)
+    st.markdown('<p class="section-hint">How Traffic, Conversion and Basket Size contribute to the dollar gap vs. prior year.</p>',
                 unsafe_allow_html=True)
 
-    def daily_series(df_tx, df_tr, date_range):
-        d = df_tx.copy()
-        d["revenue"] = d["price"] * d["units"]
-        sales = d.groupby("date")["revenue"].sum().reindex(pd.to_datetime(list(date_range)), fill_value=0)
-        return sales.tolist()
+    wf_y = [vd["prior_sales"], vd["delta_traffic"], vd["delta_conversion"], vd["delta_aov"], 0]
+    wf_x = ["Prior Year", "Traffic", "Conversion", "AOV", "Current"]
+    wf_measure = ["absolute", "relative", "relative", "relative", "total"]
 
-    spark_days = pd.date_range(p_start, p_end)
-    spark_sales = daily_series(cur_tx, cur_tr, spark_days)
-    # Sub-proxies for sparkline shape (same daily cadence)
-    spark_txn = cur_tx.groupby("date")["order_id"].nunique().reindex(spark_days, fill_value=0).tolist()
-    spark_units = cur_tx.groupby("date")["units"].sum().reindex(spark_days, fill_value=0).tolist()
-    spark_traffic = cur_tr.groupby("date")["traffic"].sum().reindex(spark_days, fill_value=0).tolist()
+    def wf_color(i):
+        if wf_measure[i] != "relative":
+            return CHARCOAL
+        return POS if wf_y[i] >= 0 else NEG
 
-    def kpi_card(col, label, value_str, delta_val, spark, fmt_delta="%+.1f%%"):
-        col.metric(label, value_str, delta=f"{delta_val:{fmt_delta}}" if delta_val is not None else "—",
-                   chart_data=spark if spark else None, chart_type="line")
-
-    r1c1, r1c2, r1c3, r1c4 = st.columns(4)
-    kpi_card(r1c1, "Sales", fmt_money(cur["sales"]), pct(cur["sales"], pri["sales"]), spark_sales)
-    kpi_card(r1c2, "Traffic", f"{cur['visits']:,}", pct(cur["visits"], pri["visits"]), spark_traffic)
-    kpi_card(r1c3, "Conversion", f"{cur['conversion']*100:.2f}%", pct(cur["conversion"], pri["conversion"]), None)
-    kpi_card(r1c4, "Transactions", f"{cur['transactions']:,}", pct(cur["transactions"], pri["transactions"]), spark_txn)
-
-    r2c1, r2c2, r2c3 = st.columns(3)
-    kpi_card(r2c1, "AOV", fmt_money(cur["aov"]), pct(cur["aov"], pri["aov"]), None)
-    kpi_card(r2c2, "UPT", f"{cur['upt']:.2f}", pct(cur["upt"], pri["upt"]), None)
-    kpi_card(r2c3, "Units", f"{cur['units']:,}", pct(cur["units"], pri["units"]), spark_units)
-
-    # Sales Bridge / Variance Decomposition
-    st.markdown('<h2 class="section-title">Sales Bridge — Variance Decomposition</h2>', unsafe_allow_html=True)
-    st.markdown('<p class="section-hint">How Traffic, Conversion and Basket Size (AOV) contribute to the dollar gap vs. last year.</p>',
-                unsafe_allow_html=True)
-
-    prior_sales = pri["sales"]
-    traffic_eff = (cur["visits"] - pri["visits"]) * pri["conversion"] * pri["aov"]
-    conv_eff = (cur["conversion"] - pri["conversion"]) * cur["visits"] * pri["aov"]
-    aov_eff = (cur["aov"] - pri["aov"]) * cur["conversion"] * cur["visits"]
-    residual = cur["sales"] - (prior_sales + traffic_eff + conv_eff + aov_eff)
-
-    wf = go.Figure(go.Waterfall(
+    waterfall = go.Figure(go.Waterfall(
         orientation="v",
-        measure=["absolute", "relative", "relative", "relative", "relative", "total"],
-        x=["Prior Year", "Traffic", "Conversion", "Basket / AOV", "Interaction", "This Year"],
-        y=[prior_sales, traffic_eff, conv_eff, aov_eff, residual, cur["sales"]],
-        text=[fmt_money(prior_sales), f"{traffic_eff:+,.0f}", f"{conv_eff:+,.0f}",
-              f"{aov_eff:+,.0f}", f"{residual:+,.0f}", fmt_money(cur["sales"])],
+        measure=wf_measure,
+        x=wf_x,
+        y=wf_y,
+        text=[money_short(vd["prior_sales"]),
+              f"{vd['delta_traffic']:+,.0f}",
+              f"{vd['delta_conversion']:+,.0f}",
+              f"{vd['delta_aov']:+,.0f}",
+              money_short(cur["sales"])],
         textposition="outside",
-        textfont=dict(family="Inter", size=10, color=INK),
-        increasing=dict(marker=dict(color=SAGE)),
-        decreasing=dict(marker=dict(color=TERRA)),
-        totals=dict(marker=dict(color=INK)),
-        connector=dict(line=dict(color=SLATE, width=0.8, dash="dot")),
-        hovertemplate="<b>%{x}</b><br>Contribution: $%{y:,.0f}<extra></extra>",
+        textfont=dict(family="Inter, sans-serif", size=11, color=CHARCOAL),
+        marker=dict(color=[wf_color(i) for i in range(5)]),
+        connector=dict(line=dict(color=BORDER, width=1)),
+        hovertemplate="%{x}<br>$%{y:,.0f}<extra></extra>",
     ))
-    wf.update_yaxes(title_text="Sales ($)", tickprefix="$", tickformat=",.0f")
-    theme(wf, height=360)
-    st.plotly_chart(wf, use_container_width=True, config={"displayModeBar": False})
+    waterfall.update_yaxes(tickprefix="$", tickformat=",.0f")
+    theme(waterfall, height=320)
+    st.plotly_chart(waterfall, use_container_width=True,
+                    config={"displayModeBar": False})
 
-    # Daily pacing trend
-    st.markdown('<h2 class="section-title">Daily Pacing — Current vs. Prior Year</h2>', unsafe_allow_html=True)
-    st.markdown('<p class="section-hint">Solid charcoal = current period; dashed gold = same calendar window last year.</p>',
+    # ---------- Daily Pacing Trend ----------
+    st.markdown('<h2 class="section-title">Daily Pacing</h2>', unsafe_allow_html=True)
+    st.markdown('<p class="section-hint">Current period vs. same calendar window last year. Hover for exact daily gap.</p>',
                 unsafe_allow_html=True)
 
-    cur_daily = (cur_tx.assign(revenue=cur_tx["price"] * cur_tx["units"])
-                 .groupby("date")["revenue"].sum().reindex(spark_days, fill_value=0).reset_index())
-    pri_days = pd.date_range(py_start, py_end)
-    pri_daily = (pri_tx.assign(revenue=pri_tx["price"] * pri_tx["units"])
-                 .groupby("date")["revenue"].sum().reindex(pri_days, fill_value=0).reset_index())
-    pri_daily["aligned"] = spark_days[:len(pri_daily)]
+    pri_daily = daily_series(pri_tx, pri_tr, py_start, py_end)
+    # align prior series onto current dates for hover
+    cur_dates = cur_daily["date"].tolist()
+    pri_vals = pri_daily["sales"].tolist()
+    pri_aligned = (pri_vals + [np.nan] * len(cur_dates))[: len(cur_dates)]
 
     pacing = go.Figure()
-    pacing.add_trace(go.Scatter(x=cur_daily["date"], y=cur_daily["revenue"], name="This year",
-                                line=dict(color=INK, width=2), fill="tozeroy",
-                                fillcolor="rgba(26,26,26,0.06)",
-                                hovertemplate="%{x|%d %b}<br>This year: $%{y:,.0f}<extra></extra>"))
-    pacing.add_trace(go.Scatter(x=pri_daily["aligned"], y=pri_daily["revenue"], name="Prior year",
-                                line=dict(color=GOLD, width=1.5, dash="dot"),
-                                hovertemplate="%{x|%d %b}<br>Prior year: $%{y:,.0f}<extra></extra>"))
-    pacing.update_yaxes(title_text="Daily Sales ($)", tickprefix="$", tickformat=",.0f")
-    theme(pacing, height=340)
-    st.plotly_chart(pacing, use_container_width=True, config={"displayModeBar": False})
+    pacing.add_trace(go.Scatter(
+        x=cur_daily["date"], y=cur_daily["sales"], name="Current",
+        mode="lines", line=dict(color=CHARCOAL, width=2.2),
+        fill="tozeroy", fillcolor="rgba(180,151,90,0.10)",
+        hovertemplate="%{x|%d %b}<br>Current: $%{y:,.0f}<extra></extra>",
+    ))
+    pacing.add_trace(go.Scatter(
+        x=cur_daily["date"], y=pri_aligned, name="Prior Year",
+        mode="lines", line=dict(color=GOLD, width=1.4, dash="dot"),
+        hovertemplate="%{x|%d %b}<br>Prior Year: $%{y:,.0f}<extra></extra>",
+    ))
+    pacing.update_yaxes(tickprefix="$", tickformat=",.0f")
+    theme(pacing, height=300)
+    st.plotly_chart(pacing, use_container_width=True,
+                    config={"displayModeBar": False})
 
-# ---------- TAB 2 ----------
+# ============================================================
+# TAB 2 — MERCHANDISING & BRAND DRILL-DOWN
+# ============================================================
 with tab2:
     st.markdown('<h2 class="section-title">Merchandising Hierarchy</h2>', unsafe_allow_html=True)
-    st.markdown('<p class="section-hint">Treemap: area = revenue share, colour = YoY growth (green positive, terracotta negative). '
-                'Drill from Group → Category → Brand via the expander below.</p>', unsafe_allow_html=True)
+    st.markdown('<p class="section-hint">Drill from Merchandising Group → Category → Brand. '
+                'Tile size = revenue; colour = YoY growth (terracotta negative, sage positive).</p>',
+                unsafe_allow_html=True)
 
-    h = cur_tx.copy()
-    h["revenue"] = h["price"] * h["units"]
-    ph = pri_tx.copy()
-    ph["revenue"] = ph["price"] * ph["units"]
+    level = st.radio("Drill level", ["Group", "Category", "Brand"], horizontal=True)
+    if level == "Group":
+        path = ["merch_group"]
+    elif level == "Category":
+        path = ["merch_group", "category"]
+    else:
+        path = ["merch_group", "category", "brand"]
 
-    h_g = h.groupby(["merch_group", "category", "brand"])["revenue"].sum().reset_index()
-    p_g = ph.groupby(["merch_group", "category", "brand"])["revenue"].sum().rename("prior").reset_index()
-    tm = h_g.merge(p_g, on=["merch_group", "category", "brand"], how="left").fillna({"prior": 0})
-    tm["yoy"] = tm.apply(lambda r: (r["revenue"] - r["prior"]) / r["prior"] * 100 if r["prior"] else 0, axis=1)
+    cur_h = cur_tx.copy()
+    cur_h["revenue"] = cur_h["price"] * cur_h["units"]
+    pri_h = pri_tx.copy()
+    pri_h["revenue"] = pri_h["price"] * pri_h["units"]
 
-    treemap = px.treemap(
-        tm, path=["merch_group", "category", "brand"], values="revenue", color="yoy",
-        color_continuous_scale=[[0, TERRA], [0.5, "#FFFFFF"], [1, SAGE]],
-        color_continuous_midpoint=0,
-        hover_data={"revenue": ":$,.0f", "yoy": ":.1f"},
-    )
-    treemap.update_traces(textfont=dict(family="Inter", size=11, color=INK),
-                          marker=dict(line=dict(color="#FFFFFF", width=1)))
-    treemap.update_layout(coloraxis_colorbar=dict(title="YoY %", thickness=10, len=0.6,
-                                                   tickfont=dict(color=INK)))
-    theme(treemap, height=480)
-    st.plotly_chart(treemap, use_container_width=True, config={"displayModeBar": False})
+    cur_agg = cur_h.groupby(path, dropna=False).agg(sales=("revenue", "sum")).reset_index()
+    pri_agg = pri_h.groupby(path, dropna=False).agg(prior_sales=("revenue", "sum")).reset_index()
+    tree_df = cur_agg.merge(pri_agg, on=path, how="left").fillna({"prior_sales": 0})
+    tree_df["yoy"] = tree_df.apply(
+        lambda r: (r["sales"] - r["prior_sales"]) / r["prior_sales"] * 100 if r["prior_sales"] else 0,
+        axis=1)
 
-    # Progressive drill-down
-    with st.expander("Drill-down · Group → Category → Brand"):
-        g_sel = st.selectbox("Group", ["All"] + list(BRANDS_BY_GROUP.keys()), key="drill_g")
-        d2 = cur_tx if g_sel == "All" else cur_tx[cur_tx["merch_group"] == g_sel]
-        if len(d2):
-            cat_opts = sorted(d2["category"].unique())
-            c_sel = st.selectbox("Category", ["All"] + cat_opts, key="drill_c")
-            d3 = d2 if c_sel == "All" else d2[d2["category"] == c_sel]
-            if len(d3):
-                b_sel = st.selectbox("Brand", ["All"] + sorted(d3["brand"].unique()), key="drill_b")
-                d4 = d3 if b_sel == "All" else d3[d3["brand"] == b_sel]
-                k = kpis(d4, tr_for_kpi)
-                st.caption(f"Selection · Sales {fmt_money(k['sales'])} · Units {k['units']:,} · AOV {fmt_money(k['aov'])}")
+    if len(tree_df):
+        tm = px.treemap(
+            tree_df, path=path, values="sales", color="yoy",
+            color_continuous_scale=[
+                (0.0, NEG), (0.35, "#D9B8A8"), (0.5, "#F4F1EC"),
+                (0.65, "#B8C9A8"), (1.0, POS),
+            ],
+            color_continuous_midpoint=0,
+            hover_data={"sales": ":$,.0f", "yoy": ":.1f"},
+            labels={"sales": "Sales", "yoy": "YoY %"},
+        )
+        tm.update_traces(
+            textfont=dict(family="Inter, sans-serif", size=11),
+            marker=dict(line=dict(color="#FFFFFF", width=1.5)),
+            hovertemplate="<b>%{label}</b><br>Sales: $%{value:,.0f}<br>YoY: %{color:.1f}%<extra></extra>",
+        )
+        tm.update_layout(coloraxis_colorbar=dict(
+            title="YoY %", thickness=10, len=0.6,
+            tickfont=dict(size=10, color=MUTED),
+        ))
+        theme(tm, height=460)
+        st.plotly_chart(tm, use_container_width=True,
+                        config={"displayModeBar": False})
 
-    # Top 10 vs Bottom 10 brands
-    st.markdown('<h2 class="section-title">Brand Performance — Top 10 vs. Bottom 10</h2>', unsafe_allow_html=True)
-    b_cur = aggregate(cur_tx, "brand")[["brand", "sales"]]
-    b_pri = aggregate(pri_tx, "brand")[["brand", "sales"]].rename(columns={"sales": "prior"})
-    bm = b_cur.merge(b_pri, on="brand", how="left").fillna({"prior": 0})
-    bm["yoy"] = bm.apply(lambda r: (r["sales"] - r["prior"]) / r["prior"] * 100 if r["prior"] else 0, axis=1)
-    bm = bm.sort_values("sales", ascending=False)
-    top10 = bm.head(10)
-    bottom10 = bm.tail(10)
-    comp = pd.concat([top10.assign(bucket="Top 10"), bottom10.assign(bucket="Bottom 10")])
-    bar = px.bar(comp, x="sales", y="brand", orientation="h", color="bucket",
-                 color_discrete_map={"Top 10": INK, "Bottom 10": GOLD},
-                 labels={"sales": "Sales ($)", "brand": ""})
-    bar.update_traces(texttemplate="$%{x:,.0f}", textposition="outside",
-                      textfont=dict(family="Inter", size=9, color=INK))
-    bar.update_yaxes(autorange="reversed")
-    theme(bar, height=420)
-    st.plotly_chart(bar, use_container_width=True, config={"displayModeBar": False})
+    # ---------- Top 10 vs Bottom 10 brands ----------
+    st.markdown('<h2 class="section-title">Top 10 Performing vs. Bottom 10 Lagging Brands</h2>', unsafe_allow_html=True)
+    st.markdown('<p class="section-hint">Ranked by YoY growth %. Positive in sage, negative in terracotta.</p>',
+                unsafe_allow_html=True)
 
-# ---------- TAB 3 ----------
+    cur_b = aggregate(cur_tx, "brand")[["brand", "sales"]]
+    pri_b = aggregate(pri_tx, "brand")[["brand", "sales"]].rename(columns={"sales": "prior_sales"})
+    mb = cur_b.merge(pri_b, on="brand", how="left").fillna({"prior_sales": 0})
+    mb["yoy"] = mb.apply(
+        lambda r: (r["sales"] - r["prior_sales"]) / r["prior_sales"] * 100 if r["prior_sales"] else 0,
+        axis=1)
+    mb = mb.sort_values("yoy", ascending=False)
+
+    top10 = mb.head(10).copy()
+    bottom10 = mb.tail(10).copy().sort_values("yoy")  # worst first
+    comb = pd.concat([top10, bottom10])
+    comb["side"] = ["Top 10"] * len(top10) + ["Bottom 10"] * len(bottom10)
+
+    if len(comb):
+        bar = go.Figure()
+        for side, color in [("Top 10", POS), ("Bottom 10", NEG)]:
+            sub = comb[comb["side"] == side]
+            bar.add_trace(go.Bar(
+                y=sub["brand"], x=sub["yoy"], orientation="h", name=side,
+                marker=dict(color=color),
+                text=[f"{v:+.1f}%" for v in sub["yoy"]],
+                textposition="outside",
+                textfont=dict(family="Inter, sans-serif", size=10, color=CHARCOAL),
+                hovertemplate="%{y}<br>YoY: %{x:+.1f}%<extra></extra>",
+            ))
+        bar.update_xaxes(ticksuffix="%", title_text="YoY growth %")
+        bar.update_yaxes(autorange="reversed")
+        bar.update_layout(barmode="overlay", showlegend=True)
+        theme(bar, height=520)
+        st.plotly_chart(bar, use_container_width=True,
+                        config={"displayModeBar": False})
+
+# ============================================================
+# TAB 3 — BOUTIQUE & CLIENT DYNAMICS
+# ============================================================
 with tab3:
     st.markdown('<h2 class="section-title">Boutique Comparison</h2>', unsafe_allow_html=True)
-    st.markdown('<p class="section-hint">Side-by-side Traffic, Conversion and AOV across the two Macau boutiques.</p>',
+    st.markdown('<p class="section-hint">Side-by-side Traffic, Conversion and AOV for the two Macau boutiques.</p>',
                 unsafe_allow_html=True)
 
-    for s in STORES:
+    store_cols = st.columns(2)
+    for idx, s in enumerate(STORES):
         s_tx = cur_tx[cur_tx["store"] == s]
+        s_pri = pri_tx[pri_tx["store"] == s]
         s_tr = cur_tr[cur_tr["store"] == s]
-        p_tx = pri_tx[pri_tx["store"] == s]
-        p_tr = pri_tr[pri_tr["store"] == s]
-        k = kpis(s_tx, s_tr)
-        kp = kpis(p_tx, p_tr)
-        st.markdown(f"**{s}**")
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Traffic", f"{k['visits']:,}", delta=f"{pct(k['visits'], kp['visits']):+.1f}%" if kp["visits"] else "—")
-        c2.metric("Conversion", f"{k['conversion']*100:.2f}%", delta=f"{pct(k['conversion'], kp['conversion']):+.1f}%" if kp["conversion"] else "—")
-        c3.metric("AOV", fmt_money(k["aov"]), delta=f"{pct(k['aov'], kp['aov']):+.1f}%" if kp["aov"] else "—")
-        c4.metric("Sales", fmt_money(k["sales"]), delta=f"{pct(k['sales'], kp['sales']):+.1f}%" if kp["sales"] else "—")
-        st.markdown("")
+        s_tr_pri = pri_tr[pri_tr["store"] == s]
+        sk = kpis(s_tx, s_tr)
+        sp = kpis(s_pri, s_tr_pri)
 
-    st.markdown('<h2 class="section-title">Gender & Category Mix — Current vs. Prior Year</h2>', unsafe_allow_html=True)
-    st.markdown('<p class="section-hint">100% stacked bars: revenue mix shift by gender, current year vs. prior year.</p>',
+        def d(k):
+            return (sk[k] / sp[k] - 1) * 100 if sp[k] else None
+
+        with store_cols[idx]:
+            st.markdown(f"#### {s}")
+            c1, c2, c3 = st.columns(3)
+            render_kpi_card(c1, "Traffic", sk["visits"], d("visits"),
+                            cur_daily["traffic"], lambda v: f"{v:,.0f}")
+            render_kpi_card(c2, "Conversion", sk["conversion"], d("conversion"),
+                            cur_daily["conversion"], lambda v: f"{v*100:.1f}%")
+            render_kpi_card(c3, "AOV", sk["aov"], d("aov"),
+                            cur_daily["aov"], lambda v: f"${v:,.0f}")
+
+    # ---------- Gender & Category Mix (100% stacked) ----------
+    st.markdown('<h2 class="section-title">Gender Mix Shift — Current Year vs. Prior Year</h2>', unsafe_allow_html=True)
+    st.markdown('<p class="section-hint">Share of revenue by gender, normalised to 100% for each period.</p>',
                 unsafe_allow_html=True)
 
-    def gender_mix(df, label):
-        d = df.copy()
-        d["revenue"] = d["price"] * d["units"]
-        g = d.groupby("gender")["revenue"].sum().reset_index()
-        g["share"] = g["revenue"] / g["revenue"].sum() * 100 if g["revenue"].sum() else 0
-        g["period"] = label
-        return g
+    cur_gd = aggregate(cur_tx, "gender")[["gender", "sales"]].copy()
+    cur_gd["period"] = "Current Year"
+    pri_gd = aggregate(pri_tx, "gender")[["gender", "sales"]].copy()
+    pri_gd["period"] = "Prior Year"
+    gd = pd.concat([cur_gd, pri_gd])
+    gd["total"] = gd.groupby("period")["sales"].transform("sum")
+    gd["share"] = gd["sales"] / gd["total"] * 100
 
-    mix = pd.concat([gender_mix(cur_tx, "Current"), gender_mix(pri_tx, "Prior")])
-    stack = px.bar(mix, x="share", y="period", color="gender", orientation="h",
-                   color_discrete_map={"Women": INK, "Men": GOLD, "Unisex": "#C5B9A5"},
-                   labels={"share": "Revenue mix (%)", "period": ""},
-                   text=mix["share"].map(lambda v: f"{v:.0f}%"))
-    stack.update_traces(textposition="inside", textfont=dict(family="Inter", size=10, color="#FFFFFF"))
-    stack.update_xaxes(range=[0, 100], ticksuffix="%")
-    theme(stack, height=260)
-    st.plotly_chart(stack, use_container_width=True, config={"displayModeBar": False})
+    if len(gd):
+        gbar = px.bar(
+            gd, x="period", y="share", color="gender", barmode="stack",
+            color_discrete_map={"Women": GOLD, "Men": CHARCOAL, "Unisex": "#C5B9A5"},
+            text=gd["share"].map(lambda v: f"{v:.0f}%"),
+            labels={"share": "Revenue share %", "period": "", "gender": "Gender"},
+        )
+        gbar.update_traces(textposition="inside", textfont=dict(size=10, color="#FFFFFF"))
+        gbar.update_yaxes(range=[0, 100], ticksuffix="%")
+        theme(gbar, height=300)
+        st.plotly_chart(gbar, use_container_width=True,
+                        config={"displayModeBar": False})
 
-# ---------- TAB 4 ----------
+# ============================================================
+# TAB 4 — TOP 30 SKUs & DATA EXPLORER
+# ============================================================
 with tab4:
-    st.markdown('<h2 class="section-title">Top 30 SKUs — Executive Scorecard</h2>', unsafe_allow_html=True)
-    st.markdown('<p class="section-hint">Inline progress bar = revenue contribution; YoY variance colour-coded.</p>',
-                unsafe_allow_html=True)
+    st.markdown('<h2 class="section-title">Top 30 Key SKUs — Executive Table</h2>', unsafe_allow_html=True)
+    st.markdown('<p class="section-hint">Ranked by revenue. Inline bar = revenue contribution %; '
+                'YoY colour-coded green / red.</p>', unsafe_allow_html=True)
 
     cur_top = top_skus(cur_tx, n=30)
     pri_top = top_skus(pri_tx, n=30).rename(columns={"sales": "prior_sales"})
 
     if len(cur_top):
         m = cur_top.merge(pri_top[["sku", "prior_sales"]], on="sku", how="left").fillna({"prior_sales": 0})
-        m["rev_share"] = (m["sales"] / cur["sales"] * 100).round(1)
-        m["yoy"] = m.apply(lambda r: (r["sales"] - r["prior_sales"]) / r["prior_sales"] * 100
-                           if r["prior_sales"] else None, axis=1)
-        m["yoy_badge"] = m["yoy"].map(
-            lambda v: f"▲ {v:+.1f}%" if v is not None and v >= 0
-            else (f"▼ {v:+.1f}%" if v is not None else "—"))
-        m["units_per_day"] = (m["units"] / days_in_period).round(1)
-        disp = m[["sku_name", "brand", "merch_group", "units", "sales",
-                  "rev_share", "units_per_day", "yoy_badge"]].copy()
-        disp.columns = ["SKU", "Brand", "Group", "Units", "Sales", "Revenue Share %",
-                        "Units / Day", "YoY"]
+        m["Rev %"] = m["sales"] / cur["sales"] * 100
+        m["Units/Day"] = m["units"] / days_in_period
+        m["YoY"] = m.apply(
+            lambda r: (r["sales"] - r["prior_sales"]) / r["prior_sales"] * 100 if r["prior_sales"] else np.nan,
+            axis=1)
 
-        st.dataframe(
-            disp, use_container_width=True, hide_index=True, height=560,
-            column_config={
-                "Revenue Share %": st.column_config.ProgressColumn(
-                    "Revenue Share %", format="%.1f%%", min_value=0,
-                    max_value=float(disp["Revenue Share %"].max() or 1)),
-                "Sales": st.column_config.NumberColumn("Sales", format="$%d"),
-                "Units": st.column_config.NumberColumn("Units", format="%d"),
-                "Units / Day": st.column_config.NumberColumn("Units / Day", format="%.1f"),
-            },
-        )
+        table = m[["sku_name", "brand", "merch_group", "category",
+                    "units", "sales", "Rev %", "Units/Day", "YoY"]].copy()
+        table.columns = ["SKU", "Brand", "Group", "Category",
+                         "Units", "Sales", "Rev %", "Units/Day", "YoY %"]
 
-    st.divider()
+        def color_yoy(v):
+            if pd.isna(v):
+                return f"color: {MUTED}"
+            return f"color: {POS}; font-weight: 600" if v >= 0 else f"color: {NEG}; font-weight: 600"
+
+        styled = (table.style
+                  .format({"Sales": "${:,.0f}", "Rev %": "{:.1f}%",
+                           "Units/Day": "{:.1f}", "YoY %": "{:+.1f}%",
+                           "Units": "{:,.0f}"})
+                  .applymap(color_yoy, subset=["YoY %"])
+                  .bar(subset=["Rev %"], color="#E8DCC8"))
+
+        st.dataframe(styled, use_container_width=True, hide_index=True, height=560)
+    else:
+        st.caption("No SKU data for the current filters.")
+
+    # ---------- Export ----------
     st.markdown('<h2 class="section-title">Export</h2>', unsafe_allow_html=True)
     export = cur_tx.copy()
     export["revenue"] = export["price"] * export["units"]
+    csv = export.to_csv(index=False).encode("utf-8")
     st.download_button(
-        "Download current-period transactions (CSV)",
-        data=export.to_csv(index=False).encode("utf-8"),
-        file_name=f"transactions_{p_start}_{p_end}.csv", mime="text/csv",
+        "Download filtered transactions (CSV)",
+        data=csv,
+        file_name=f"transactions_{p_start}_{p_end}.csv",
+        mime="text/csv",
     )
