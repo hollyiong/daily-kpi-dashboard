@@ -264,8 +264,6 @@ if len(cur_tx) == 0:
 
 # ---------- daily series for sparklines & charts ----------
 cur_daily = daily_series(cur_tx, cur_tr, p_start, p_end)
-# sparkline window: last 14 days of the selected period (or available)
-spark_window = cur_daily.tail(min(len(cur_daily), 14))
 
 # ============================================================
 # TAB 1 — EXECUTIVE BRIEFING
@@ -282,7 +280,6 @@ with tab1:
     aov_pct = (cur["aov"] / pri["aov"] - 1) * 100 if pri["aov"] else 0
     traf_pct = (cur["visits"] / pri["visits"] - 1) * 100 if pri["visits"] else 0
 
-    # which lever has the largest absolute dollar contribution?
     lever_map = {
         "Traffic": vd["delta_traffic"],
         "Conversion": vd["delta_conversion"],
@@ -290,7 +287,6 @@ with tab1:
     }
     top_lever = max(lever_map, key=lambda k: abs(lever_map[k]))
 
-    # top merchandising group by YoY dollar growth
     cur_g = aggregate(cur_tx, "merch_group")[["merch_group", "sales"]]
     pri_g = aggregate(pri_tx, "merch_group")[["merch_group", "sales"]].rename(columns={"sales": "prior_sales"})
     mg = cur_g.merge(pri_g, on="merch_group", how="left").fillna(0)
@@ -298,8 +294,6 @@ with tab1:
     top_g = mg.sort_values("growth", ascending=False).iloc[0]
 
     s_cls = "pos" if sales_pct >= 0 else "neg"
-    l_cls = "pos" if vd[f"delta_{top_lever.split()[0].lower() if 'Basket' not in top_lever else 'aov'}"] >= 0 else "neg"
-
     sentence1 = (
         f"{period_kind} Sales are <span class='{s_cls}'>{sales_pct:+.1f}% YoY</span>, "
         f"with <strong>{top_g['merch_group']}</strong> contributing "
@@ -379,7 +373,6 @@ with tab1:
                 unsafe_allow_html=True)
 
     pri_daily = daily_series(pri_tx, pri_tr, py_start, py_end)
-    # align prior series onto current dates for hover
     cur_dates = cur_daily["date"].tolist()
     pri_vals = pri_daily["sales"].tolist()
     pri_aligned = (pri_vals + [np.nan] * len(cur_dates))[: len(cur_dates)]
@@ -468,7 +461,7 @@ with tab2:
     mb = mb.sort_values("yoy", ascending=False)
 
     top10 = mb.head(10).copy()
-    bottom10 = mb.tail(10).copy().sort_values("yoy")  # worst first
+    bottom10 = mb.tail(10).copy().sort_values("yoy")
     comb = pd.concat([top10, bottom10])
     comb["side"] = ["Top 10"] * len(top10) + ["Bottom 10"] * len(bottom10)
 
@@ -562,12 +555,12 @@ with tab4:
         m = cur_top.merge(pri_top[["sku", "prior_sales"]], on="sku", how="left").fillna({"prior_sales": 0})
         m["Rev %"] = m["sales"] / cur["sales"] * 100
         m["Units/Day"] = m["units"] / days_in_period
-        m["YoY"] = m.apply(
+        m["YoY %"] = m.apply(
             lambda r: (r["sales"] - r["prior_sales"]) / r["prior_sales"] * 100 if r["prior_sales"] else np.nan,
             axis=1)
 
         table = m[["sku_name", "brand", "merch_group", "category",
-                    "units", "sales", "Rev %", "Units/Day", "YoY"]].copy()
+                    "units", "sales", "Rev %", "Units/Day", "YoY %"]].copy()
         table.columns = ["SKU", "Brand", "Group", "Category",
                          "Units", "Sales", "Rev %", "Units/Day", "YoY %"]
 
@@ -577,13 +570,30 @@ with tab4:
             return f"color: {POS}; font-weight: 600" if v >= 0 else f"color: {NEG}; font-weight: 600"
 
         styled = (table.style
-                  .format({"Sales": "${:,.0f}", "Rev %": "{:.1f}%",
-                           "Units/Day": "{:.1f}", "YoY %": "{:+.1f}%",
-                           "Units": "{:,.0f}"})
-                  .applymap(color_yoy, subset=["YoY %"])
-                  .bar(subset=["Rev %"], color="#E8DCC8"))
+                  .format({
+                      "Sales": "${:,.0f}",
+                      "Rev %": "{:.1f}%",
+                      "Units/Day": "{:.1f}",
+                      "YoY %": "{:+.1f}%",
+                      "Units": "{:,.0f}",
+                  })
+                  .map(color_yoy, subset=["YoY %"]))
 
-        st.dataframe(styled, use_container_width=True, hide_index=True, height=560)
+        st.dataframe(
+            styled,
+            use_container_width=True,
+            hide_index=True,
+            height=560,
+            column_config={
+                "Rev %": st.column_config.ProgressColumn(
+                    "Rev %",
+                    help="Revenue contribution %",
+                    format="%.1f%%",
+                    min_value=0,
+                    max_value=float(m["Rev %"].max()) if len(m) else 100,
+                ),
+            },
+        )
     else:
         st.caption("No SKU data for the current filters.")
 
