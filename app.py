@@ -350,11 +350,6 @@ with tab1:
     wf_x = ["Prior Year", "Traffic", "Conversion", "AOV", "Current"]
     wf_measure = ["absolute", "relative", "relative", "relative", "total"]
 
-    def wf_color(i):
-        if wf_measure[i] != "relative":
-            return CHARCOAL
-        return POS if wf_y[i] >= 0 else NEG
-
     waterfall = go.Figure(go.Waterfall(
         orientation="v",
         measure=wf_measure,
@@ -367,7 +362,9 @@ with tab1:
               money_short(cur["sales"])],
         textposition="outside",
         textfont=dict(family="Inter, sans-serif", size=11, color=CHARCOAL),
-        marker=dict(color=[wf_color(i) for i in range(5)]),
+        increasing=dict(marker=dict(color=POS)),
+        decreasing=dict(marker=dict(color=NEG)),
+        totals=dict(marker=dict(color=CHARCOAL)),
         connector=dict(line=dict(color=BORDER, width=1)),
         hovertemplate="%{x}<br>$%{y:,.0f}<extra></extra>",
     ))
